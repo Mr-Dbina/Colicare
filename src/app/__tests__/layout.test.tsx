@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
 
+import RootLayout from '../_layout';
+
 const mockUseFonts = jest.fn();
 
 jest.mock('@expo-google-fonts/nunito', () => ({
@@ -10,13 +12,13 @@ jest.mock('@expo-google-fonts/nunito', () => ({
 }));
 
 jest.mock('expo-router', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories cannot close over outer imports
   const React = require('react');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories cannot close over outer imports
   const { View } = require('react-native');
   const Stack = () => React.createElement(View, { testID: 'stack' });
   return { Stack };
 });
-
-import RootLayout from '../_layout';
 
 describe('RootLayout font loading', () => {
   beforeEach(() => {

@@ -19,7 +19,14 @@ function parseDateOnly(value: string): { year: number; monthIndex: number; day: 
   const year = Number(match[1]);
   const monthIndex = Number(match[2]) - 1;
   const day = Number(match[3]);
-  if (year < 1900 || year > 2100 || monthIndex < 0 || monthIndex > 11 || day < 1 || day > daysInMonth(year, monthIndex)) {
+  if (
+    year < 1900 ||
+    year > 2100 ||
+    monthIndex < 0 ||
+    monthIndex > 11 ||
+    day < 1 ||
+    day > daysInMonth(year, monthIndex)
+  ) {
     throw new Error(`Invalid date-only value: ${value}`);
   }
   return { year, monthIndex, day };
@@ -60,7 +67,10 @@ export function formatDate(dateOnly: string, locale?: string): string {
   );
 }
 
-function completedMonths(from: { year: number; monthIndex: number; day: number }, to: { year: number; monthIndex: number; day: number }) {
+function completedMonths(
+  from: { year: number; monthIndex: number; day: number },
+  to: { year: number; monthIndex: number; day: number },
+) {
   let months = (to.year - from.year) * 12 + (to.monthIndex - from.monthIndex);
   if (to.day < from.day) months -= 1;
   return months;

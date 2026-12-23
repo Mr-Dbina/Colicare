@@ -1,10 +1,5 @@
 import { getApp } from '@react-native-firebase/app';
-import {
-  GoogleAuthProvider,
-  connectAuthEmulator,
-  getAuth,
-  type Auth,
-} from '@react-native-firebase/auth';
+import { GoogleAuthProvider, connectAuthEmulator, getAuth, type Auth } from '@react-native-firebase/auth';
 import { connectFirestoreEmulator, getFirestore, type Firestore } from '@react-native-firebase/firestore';
 
 import './config';

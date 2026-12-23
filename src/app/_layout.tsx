@@ -1,9 +1,4 @@
-import {
-  Nunito_500Medium,
-  Nunito_700Bold,
-  Nunito_900Black,
-  useFonts,
-} from '@expo-google-fonts/nunito';
+import { Nunito_500Medium, Nunito_700Bold, Nunito_900Black, useFonts } from '@expo-google-fonts/nunito';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 

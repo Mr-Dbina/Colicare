@@ -1,10 +1,4 @@
-import {
-  addMonths,
-  ageLabel,
-  formatDate,
-  isValidDateOnly,
-  todayDateOnly,
-} from '../dates';
+import { addMonths, ageLabel, formatDate, isValidDateOnly, todayDateOnly } from '../dates';
 
 describe('date-only helpers', () => {
   it('formats today from local parts, never UTC', () => {
