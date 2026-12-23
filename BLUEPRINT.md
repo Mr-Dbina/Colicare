@@ -2213,18 +2213,18 @@ Each phase lists tasks (checkboxes), a suggested prompt, and the gate. Detailed 
 
 Tasks:
 
-- [ ] `npx create-expo-app` (blank TypeScript template with Expo Router) at `c:\Projects\coli`; pin Expo SDK 58, React Native 0.88, React 19 as in Syncore `package.json`.
-- [ ] Install runtime deps: `@react-native-firebase/app`, `/auth`, `/firestore`; `expo-notifications`, `expo-image-picker`, `expo-image-manipulator`, `expo-image`, `expo-crypto`, `expo-clipboard`, `expo-font`, `@expo-google-fonts/nunito`, `react-native-svg`, `@react-native-community/datetimepicker`, `@react-native-google-signin/google-signin`, `@expo/vector-icons`. Dev deps: `jest-expo`, `@testing-library/react-native`, `@types/jest`, ESLint, Prettier.
-- [ ] `app.config.ts`: name Colicare, slug `colicare`, scheme `colicare`, android package `com.colicare.app`, iOS bundle id `com.colicare.app`, portrait only, light UI; Google plugin only when `google-services.json` exists (otherwise build fails: documented in README).
-- [ ] `.gitignore`: `.env`, `google-services.json`, `GoogleService-Info.plist`, `worker/.dev.vars`, build dirs. `git init`.
-- [ ] `src/lib/config.ts`: read `EXPO_PUBLIC_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_APP_ID`, optional `_GOOGLE_WEB_CLIENT_ID`, `_WORKER_URL`; throw naming first missing variable. `.env.example` lists all.
-- [ ] `src/lib/firebase.ts`: the only file that touches RNFirebase; exports `auth`, `db`, `googleProvider`; dev-only emulator switch.
-- [ ] `src/lib/errors.ts` + tests: port Syncore error mapping (`auth/invalid-credential`, `auth/email-already-in-use`, `auth/weak-password`, `auth/network-request-failed`, `permission-denied`, etc.) to `AppError`.
-- [ ] `src/lib/dates.ts` + `src/lib/units.ts` + tests: `todayDateOnly`, `isValidDateOnly`, `addMonths` (end-of-month clamp), `formatDate`, `ageLabel`, `kgToLb`, `formatWeight`, `lbToKg`, `roundKg`.
-- [ ] `src/theme/tokens.ts`, `typography.ts`, `contrast.ts` + test: exact hexes from Doc 3 Part B §2.1, coat gradients §2.3, WCAG contrast helper asserting body/coat pairs ≥ 4.5:1.
-- [ ] Font loading in root layout (Nunito 500/700/900) with fallback to system font if load is slow/fails (login must not block).
-- [ ] `npm scripts`: `lint`, `typecheck`, `test`, `test:rules` (stub fails with "write in Phase 2" until then? better: add in Phase 2), `format`.
-- [ ] `README.md` skeleton: prerequisites (Node 22, JDK 21, Android Studio), setup, dev build command, known problems.
+- [x] `npx create-expo-app` (blank TypeScript template with Expo Router) at `c:\Projects\coli`; pin Expo SDK 58, React Native 0.88, React 19 as in Syncore `package.json`.
+- [x] Install runtime deps: `@react-native-firebase/app`, `/auth`, `/firestore`; `expo-notifications`, `expo-image-picker`, `expo-image-manipulator`, `expo-image`, `expo-crypto`, `expo-clipboard`, `expo-font`, `@expo-google-fonts/nunito`, `react-native-svg`, `@react-native-community/datetimepicker`, `@react-native-google-signin/google-signin`, `@expo/vector-icons`. Dev deps: `jest-expo`, `@testing-library/react-native`, `@types/jest`, ESLint, Prettier.
+- [x] `app.config.ts`: name Colicare, slug `colicare`, scheme `colicare`, android package `com.colicare.app`, iOS bundle id `com.colicare.app`, portrait only, light UI; Google plugin only when `google-services.json` exists (otherwise build fails: documented in README).
+- [x] `.gitignore`: `.env`, `google-services.json`, `GoogleService-Info.plist`, `worker/.dev.vars`, build dirs. `git init`.
+- [x] `src/lib/config.ts`: read `EXPO_PUBLIC_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_APP_ID`, optional `_GOOGLE_WEB_CLIENT_ID`, `_WORKER_URL`; throw naming first missing variable. `.env.example` lists all.
+- [x] `src/lib/firebase.ts`: the only file that touches RNFirebase; exports `auth`, `db`, `googleProvider`; dev-only emulator switch.
+- [x] `src/lib/errors.ts` + tests: port Syncore error mapping (`auth/invalid-credential`, `auth/email-already-in-use`, `auth/weak-password`, `auth/network-request-failed`, `permission-denied`, etc.) to `AppError`.
+- [x] `src/lib/dates.ts` + `src/lib/units.ts` + tests: `todayDateOnly`, `isValidDateOnly`, `addMonths` (end-of-month clamp), `formatDate`, `ageLabel`, `kgToLb`, `formatWeight`, `lbToKg`, `roundKg`.
+- [x] `src/theme/tokens.ts`, `typography.ts`, `contrast.ts` + test: exact hexes from Doc 3 Part B §2.1, coat gradients §2.3, WCAG contrast helper asserting body/coat pairs ≥ 4.5:1.
+- [x] Font loading in root layout (Nunito 500/700/900) with fallback to system font if load is slow/fails (login must not block).
+- [x] `npm scripts`: `lint`, `typecheck`, `test`, `test:rules` (stub fails with "write in Phase 2" until then? better: add in Phase 2), `format`.
+- [x] `README.md` skeleton: prerequisites (Node 22, JDK 21, Android Studio), setup, dev build command, known problems.
 - [ ] Smoke test: `npx expo prebuild` then `npx expo run:android` with a minimal placeholder screen using Nunito + tokens and a config check.
 
 **Gate:** `npm run lint`, `npm run typecheck`, `npm test` pass; dev build opens to placeholder screen on Android device/emulator; config error names missing variable when `.env` is absent.
