@@ -45,6 +45,14 @@ describe('toAppError', () => {
     expect(toAppError({ code: 'auth/requires-recent-login' })).toMatchObject({ code: 'REAUTH_REQUIRED' });
   });
 
+  it('explains a sign-in method that is off in Firebase', () => {
+    expect(toAppError({ code: 'auth/operation-not-allowed' })).toMatchObject({
+      code: 'PROVIDER_DISABLED',
+      message: copy.auth.signIn.providerDisabled,
+      retryable: false,
+    });
+  });
+
   it('maps Firestore permission and network errors', () => {
     expect(toAppError({ code: 'permission-denied' })).toMatchObject({
       code: 'PERMISSION_DENIED',
@@ -89,4 +97,9 @@ describe('toAppError', () => {
       retryable: false,
     });
   });
+});
+
+it('reads the firestore/ prefix that React Native Firebase adds', () => {
+  expect(toAppError({ code: 'firestore/permission-denied' }).code).toBe('PERMISSION_DENIED');
+  expect(toAppError({ code: 'firestore/unavailable' }).code).toBe('OFFLINE');
 });

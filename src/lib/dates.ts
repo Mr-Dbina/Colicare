@@ -60,11 +60,26 @@ export function addMonths(dateOnly: string, months: number): string {
   return `${String(targetYear).padStart(4, '0')}-${pad2(targetMonthIndex + 1)}-${pad2(targetDay)}`;
 }
 
+export function addDays(dateOnly: string, days: number): string {
+  const { year, monthIndex, day } = parseDateOnly(dateOnly);
+  return localDateString(new Date(year, monthIndex, day + days));
+}
+
 export function formatDate(dateOnly: string, locale?: string): string {
   const { year, monthIndex, day } = parseDateOnly(dateOnly);
   return new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', year: 'numeric' }).format(
     new Date(year, monthIndex, day),
   );
+}
+
+export function formatMonth(dateOnly: string, locale?: string): string {
+  const { year, monthIndex } = parseDateOnly(dateOnly);
+  return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(year, monthIndex, 1));
+}
+
+// time is HH:mm, 24-hour.
+export function formatTime(time: string, locale?: string): string {
+  return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(new Date(`2000-01-01T${time}`));
 }
 
 function completedMonths(

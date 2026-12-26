@@ -1,17 +1,54 @@
 import { Nunito_500Medium, Nunito_700Bold, Nunito_900Black, useFonts } from '@expo-google-fonts/nunito';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
+import { useReducedMotion } from 'react-native-reanimated';
 
+import { DialogHost } from '@/components/DialogHost';
+import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
+import { cancelReminders } from '@/features/reminders/scheduler';
 import { colors } from '@/theme/tokens';
 
+const FONT_WAIT_MS = 3000;
+
+function Navigator() {
+  const { user } = useAuth();
+  const reduced = useReducedMotion();
+  // Reminders name the dogs, so they must not outlive the session.
+  useEffect(() => {
+    if (user === null) void cancelReminders();
+  }, [user]);
+  // Until the saved session is known. Otherwise the login screen flashes for a signed-in user.
+  if (user === undefined) return null;
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.bg },
+        animation: reduced ? 'none' : 'default',
+      }}
+    />
+  );
+}
+
 export default function RootLayout() {
-  // Never gate rendering on fonts: if loading is slow or fails, the system sans fallback stays visible.
-  useFonts({ Nunito_500Medium, Nunito_700Bold, Nunito_900Black });
+  const [fontsLoaded, fontError] = useFonts({ Nunito_500Medium, Nunito_700Bold, Nunito_900Black });
+  const [waitedEnough, setWaitedEnough] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setWaitedEnough(true), FONT_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Android keeps the width measured with the system font, so text drawn before Nunito loads is cut off.
+  // shortcut: fonts slower than FONT_WAIT_MS can still clip, embed them with the expo-font plugin at the next APK build.
+  if (!fontsLoaded && !fontError && !waitedEnough) return null;
 
   return (
-    <>
+    <AuthProvider>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
-    </>
+      <Navigator />
+      <DialogHost />
+    </AuthProvider>
   );
 }

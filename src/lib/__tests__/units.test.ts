@@ -1,4 +1,4 @@
-import { formatWeight, kgToLb, lbToKg, roundKg } from '../units';
+import { formatChange, formatWeight, kgToLb, lbToKg, roundKg } from '../units';
 
 describe('roundKg', () => {
   it('rounds stored kilograms to two decimals', () => {
@@ -50,4 +50,18 @@ describe('formatWeight', () => {
     expect(() => formatWeight(-2, 'lb')).toThrow(RangeError);
     expect(() => formatWeight('12.4' as unknown as number, 'kg')).toThrow(RangeError);
   });
+});
+
+describe('formatChange', () => {
+  it.each([
+    [12, 12.4, 'kg', '+0.4 kg'],
+    [12.4, 12, 'kg', '−0.4 kg'],
+    [12.4, 12.4, 'kg', undefined],
+    // Both show as 27.3 lb.
+    [12.38, 12.4, 'lb', undefined],
+    // 27.3 lb to 27.6 lb, so the change always matches the weights on screen.
+    [12.4, 12.5, 'lb', '+0.3 lb'],
+  ] as const)('from %p to %p kg in %s is %p', (from, to, unit, text) =>
+    expect(formatChange(from, to, unit)).toBe(text),
+  );
 });

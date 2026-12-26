@@ -1,5 +1,5 @@
 import { contrastRatio, hexToRgb, relativeLuminance } from '../contrast';
-import { coatGradients, colors, loginGradients, type CoatName } from '../tokens';
+import { coatGradients, colors, loginGradients, overlays, type CoatName } from '../tokens';
 
 describe('contrast helper', () => {
   it('computes WCAG contrast for black on white and identical colors', () => {
@@ -14,6 +14,28 @@ describe('contrast helper', () => {
     expect(relativeLuminance('#000000')).toBeCloseTo(0, 5);
     expect(() => hexToRgb('#12')).toThrow();
     expect(() => hexToRgb('red')).toThrow();
+  });
+});
+
+describe('dog card labels', () => {
+  const mix = (top: string, alpha: number, base: string) => {
+    const [a, b] = [hexToRgb(top), hexToRgb(base)];
+    return `#${a
+      .map((channel, i) =>
+        Math.round(channel * alpha + b[i] * (1 - alpha))
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')}`;
+  };
+  const alphaOf = (color: string) => parseInt(color.slice(7), 16) / 255;
+
+  it.each(Object.entries(coatGradients))('stay readable on the %s strip', (_coat, stops) => {
+    for (const stop of stops) {
+      const strip = mix(overlays.scrim.slice(0, 7), alphaOf(overlays.scrim), stop);
+      const label = mix(overlays.cardText.slice(0, 7), alphaOf(overlays.cardText), strip);
+      expect(contrastRatio(label, strip)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 
@@ -80,6 +102,7 @@ const textPairs: Pair[] = [
   { name: 'text-muted on surface-2', fg: colors.textMuted, bg: colors.surface2, min: 4.5 },
   { name: 'text-muted on field', fg: colors.textMuted, bg: colors.field, min: 4.5 },
   { name: 'on-primary on primary', fg: colors.onPrimary, bg: colors.primary, min: 4.5 },
+  { name: 'on-primary on danger', fg: colors.onPrimary, bg: colors.danger, min: 4.5 },
   { name: 'signal-ink on signal-soft', fg: colors.signalInk, bg: colors.signalSoft, min: 4.5 },
   { name: 'signal-ink on surface', fg: colors.signalInk, bg: colors.surface, min: 4.5 },
   { name: 'signal-ink on bg', fg: colors.signalInk, bg: colors.bg, min: 4.5 },

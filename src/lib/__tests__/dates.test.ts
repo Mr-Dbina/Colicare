@@ -1,4 +1,4 @@
-import { addMonths, ageLabel, formatDate, isValidDateOnly, todayDateOnly } from '../dates';
+import { addDays, addMonths, ageLabel, formatDate, formatMonth, isValidDateOnly, todayDateOnly } from '../dates';
 
 describe('date-only helpers', () => {
   it('formats today from local parts, never UTC', () => {
@@ -73,4 +73,14 @@ describe('ageLabel', () => {
     expect(ageLabel('2026-02-30', today)).toBe('Age unknown');
     expect(ageLabel('2026-12-25', today)).toBe('Age unknown');
   });
+});
+
+it('names the month of a date', () => {
+  expect(formatMonth('2026-12-01', 'en-US')).toBe('December 2026');
+  expect(formatMonth('2026-01-31', 'en-US')).toBe('January 2026');
+});
+
+it('adds days across months and leap days', () => {
+  expect(addDays('2026-12-26', 30)).toBe('2027-01-25');
+  expect(addDays('2024-02-28', 1)).toBe('2024-02-29');
 });

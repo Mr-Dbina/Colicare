@@ -1,0 +1,9 @@
+name = "colicare-auth"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+# Cloudflare account that owns the Worker and KV (an identifier, not a secret).
+account_id = "4a3181cbac4184ea0870202019c09a02"
+
+[[kv_namespaces]]
+binding = "COLIKARE_KV"
+id = "bad63d3dac7d430594e972f79c096b83"

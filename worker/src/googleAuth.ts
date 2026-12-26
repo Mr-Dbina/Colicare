@@ -1,0 +1,146 @@
+import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose';
+
+export interface GoogleAuthEnv {
+  COLIKARE_KV: KVNamespace;
+  GOOGLE_AUTH_CLIENT_ID?: string;
+  GOOGLE_AUTH_CLIENT_SECRET?: string;
+  GOOGLE_AUTH_REDIRECT_URI?: string;
+}
+
+interface StoredState {
+  status: 'pending' | 'complete' | 'error';
+  error?: 'cancelled' | 'failed';
+  idToken?: string;
+}
+
+export const GOOGLE_AUTH_STATE_TTL = 600;
+export const COMPLETE_TTL = 120;
+export const GOOGLE_AUTH_STATE_RE = /^[0-9a-f]{64}$/;
+export const GOOGLE_JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
+const TOKEN_URL = 'https://oauth2.googleapis.com/token';
+
+let remoteJwks: JWTVerifyGetKey | null = null;
+
+export function googleJwks(): JWTVerifyGetKey {
+  remoteJwks ??= createRemoteJWKSet(new URL(GOOGLE_JWKS_URL));
+  return remoteJwks;
+}
+
+function stateKey(state: string): string {
+  return `auth:google:${state}`;
+}
+
+export function isValidState(state: string): boolean {
+  return GOOGLE_AUTH_STATE_RE.test(state);
+}
+
+export function randomState(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (value) => value.toString(16).padStart(2, '0')).join('');
+}
+
+export function googleAuthConfigured(env: GoogleAuthEnv): boolean {
+  return Boolean(env.GOOGLE_AUTH_CLIENT_ID && env.GOOGLE_AUTH_CLIENT_SECRET && env.GOOGLE_AUTH_REDIRECT_URI);
+}
+
+export function buildGoogleAuthUrl(env: GoogleAuthEnv, state: string): string {
+  const params = new URLSearchParams({
+    client_id: env.GOOGLE_AUTH_CLIENT_ID ?? '',
+    redirect_uri: env.GOOGLE_AUTH_REDIRECT_URI ?? '',
+    response_type: 'code',
+    scope: 'openid email profile',
+    state,
+    prompt: 'select_account',
+  });
+  return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+}
+
+export async function storePendingState(env: GoogleAuthEnv, state: string): Promise<void> {
+  const record: StoredState = { status: 'pending' };
+  await env.COLIKARE_KV.put(stateKey(state), JSON.stringify(record), { expirationTtl: GOOGLE_AUTH_STATE_TTL });
+}
+
+export async function readState(env: GoogleAuthEnv, state: string): Promise<StoredState | null> {
+  if (!isValidState(state)) return null;
+  const raw = await env.COLIKARE_KV.get(stateKey(state));
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as StoredState;
+    return parsed && typeof parsed.status === 'string' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function writeState(env: GoogleAuthEnv, state: string, record: StoredState, ttl: number): Promise<void> {
+  await env.COLIKARE_KV.put(stateKey(state), JSON.stringify(record), { expirationTtl: ttl });
+}
+
+export async function deleteState(env: GoogleAuthEnv, state: string): Promise<void> {
+  await env.COLIKARE_KV.delete(stateKey(state));
+}
+
+export async function exchangeGoogleCode(
+  env: GoogleAuthEnv,
+  code: string,
+  fetchImpl: typeof fetch,
+): Promise<string | null> {
+  const body = new URLSearchParams({
+    code,
+    client_id: env.GOOGLE_AUTH_CLIENT_ID ?? '',
+    client_secret: env.GOOGLE_AUTH_CLIENT_SECRET ?? '',
+    redirect_uri: env.GOOGLE_AUTH_REDIRECT_URI ?? '',
+    grant_type: 'authorization_code',
+  });
+  const response = await fetchImpl(TOKEN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: body.toString(),
+  });
+  if (!response.ok) return null;
+  const json = (await response.json()) as { id_token?: unknown };
+  return typeof json.id_token === 'string' && json.id_token.length > 0 ? json.id_token : null;
+}
+
+// Google ID tokens must be signed by Google, issued for this OAuth client, and unexpired.
+export async function verifyGoogleIdToken(
+  idToken: string,
+  clientId: string | undefined,
+  getKey: JWTVerifyGetKey,
+): Promise<boolean> {
+  if (!clientId) return false;
+  try {
+    const { payload } = await jwtVerify(idToken, getKey, {
+      issuer: ['https://accounts.google.com', 'accounts.google.com'],
+      audience: clientId,
+      requiredClaims: ['exp'],
+    });
+    return typeof payload.sub === 'string' && payload.sub.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+const RETURN_SCRIPT = "window.location.href='colicare://'";
+// The hash is the SHA-256 of RETURN_SCRIPT: change both together, or the browser blocks the script.
+export const CSP =
+  "default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-Gr7GCcSiPHIPj7XSUAJ0FCgB1EC+obkAdaREjExEtWc='";
+
+export function htmlPage(title: string, message: string, extra = ''): string {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body style="font-family:system-ui,sans-serif;background:#FFF9F0;color:#2A1E17;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0"><main style="max-width:22rem;padding:24px;text-align:center"><h1 style="font-size:1.25rem">${title}</h1><p>${message}</p>${extra}</main></body></html>`;
+}
+
+// Chrome can block the automatic jump to the app, so the button stays as the fallback.
+export const SUCCESS_HTML = htmlPage(
+  'Colicare is connected.',
+  'Return to the Colicare app.',
+  `<a href="colicare://" style="display:inline-block;padding:14px 24px;border-radius:12px;background:#6E533F;color:#FFFFFF;font-weight:600;text-decoration:none">Return to Colicare</a><script>${RETURN_SCRIPT}</script>`,
+);
+
+export const CALLBACK_HTML = {
+  success: SUCCESS_HTML,
+  cancelled: htmlPage('Sign-in cancelled.', 'You can close this page and return to Colicare.'),
+  failed: htmlPage('Sign-in failed.', 'Close this page and try again in Colicare.'),
+  expired: htmlPage('That link expired.', 'Return to Colicare and try again.'),
+};

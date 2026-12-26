@@ -1,0 +1,6 @@
+# Copy to .dev.vars for local development. Never commit .dev.vars.
+# Web OAuth client from Google Cloud Console (APIs & Services > Credentials).
+# The redirect URI must match the client exactly and point to this Worker callback.
+GOOGLE_AUTH_CLIENT_ID=
+GOOGLE_AUTH_CLIENT_SECRET=
+GOOGLE_AUTH_REDIRECT_URI=http://localhost:8787/oauth/google-auth/callback

@@ -1,0 +1,717 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    function getPet(petId) {
+      return get(/databases/$(database)/documents/pets/$(petId));
+    }
+
+    function getAfterPet(petId) {
+      return getAfter(/databases/$(database)/documents/pets/$(petId));
+    }
+
+    function getAfterInvite(code) {
+      return getAfter(/databases/$(database)/documents/invites/$(code));
+    }
+
+    function isOwnerData(pet) {
+      return isSignedIn() && pet != null && pet.data.ownerId == uid();
+    }
+
+    function isActiveData(pet) {
+      return pet != null && pet.data.deletedAt == null;
+    }
+
+    function isMemberActiveData(pet) {
+      return isActiveData(pet) && isSignedIn() && pet.data.memberUids.hasAny([uid()]);
+    }
+
+    function isMemberListActiveData(pet) {
+      return isActiveData(pet) && isSignedIn() && pet.data.memberUids.hasAny([uid()]);
+    }
+
+    function nonEmptyMax(value, maxLen) {
+      return value is string && value.size() > 0 && value.size() <= maxLen;
+    }
+
+    function optString(data, key, maxLen) {
+      return data.get(key, null) == null || (data.get(key, null) is string && data.get(key, null).size() <= maxLen);
+    }
+
+    function validDate(value) {
+      return value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function optDate(data, key) {
+      return data.get(key, null) == null || validDate(data.get(key, null));
+    }
+
+    function validTime(value) {
+      return value is string && value.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+    }
+
+    function validInviteCode(value) {
+      return value is string && value.matches('^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$');
+    }
+
+    function validCreatedAudit(data) {
+      return data.keys().hasAll(['createdBy', 'createdAt', 'updatedBy', 'updatedByName', 'updatedAt'])
+        && data.createdBy == uid()
+        && data.createdAt == request.time
+        && data.updatedBy == uid()
+        && nonEmptyMax(data.updatedByName, 80)
+        && data.updatedAt == request.time;
+    }
+
+    function validUpdatedAudit(data, old) {
+      return data.keys().hasAll(['createdBy', 'createdAt', 'updatedBy', 'updatedByName', 'updatedAt'])
+        && data.createdBy == old.createdBy
+        && data.createdAt == old.createdAt
+        && data.updatedBy == uid()
+        && nonEmptyMax(data.updatedByName, 80)
+        && data.updatedAt == request.time;
+    }
+
+    // ---- users ----
+
+    function validUserData(data, userId) {
+      return data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'preferredUnit',
+          'remindersEnabled',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid == userId
+        && data.uid == uid()
+        && nonEmptyMax(data.displayName, 80)
+        && nonEmptyMax(data.email, 254)
+        && data.preferredUnit in ['kg', 'lb']
+        && data.remindersEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && uid() == userId;
+      allow list: if false;
+      allow create: if isSignedIn()
+        && uid() == userId
+        && validUserData(request.resource.data, userId)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isSignedIn()
+        && uid() == userId
+        && validUserData(request.resource.data, userId)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'displayName',
+          'email',
+          'preferredUnit',
+          'remindersEnabled',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // ---- pets ----
+
+    function validPetContent(data) {
+      return data.keys().hasOnly([
+          'name',
+          'photoDataUrl',
+          'breed',
+          'sex',
+          'birthDate',
+          'color',
+          'microchip',
+          'sterilized',
+          'allergies',
+          'conditions',
+          'vetName',
+          'vetPhone',
+          'insurance',
+          'notes',
+          'coat',
+          'ownerId',
+          'memberUids',
+          'pendingInviteCode',
+          'deletedAt',
+          'createdBy',
+          'createdAt',
+          'updatedBy',
+          'updatedByName',
+          'updatedAt'
+        ])
+        && nonEmptyMax(data.name, 40)
+        && (data.get('photoDataUrl', null) == null || (data.photoDataUrl is string
+          && data.photoDataUrl.size() <= 600000
+          && data.photoDataUrl.matches('^data:image/jpeg;base64,.*$')))
+        && optString(data, 'breed', 60)
+        && data.sex in ['male', 'female', 'unknown']
+        && optDate(data, 'birthDate')
+        && optString(data, 'color', 60)
+        && optString(data, 'microchip', 40)
+        && data.sterilized is bool
+        && optString(data, 'allergies', 500)
+        && optString(data, 'conditions', 500)
+        && optString(data, 'vetName', 80)
+        && optString(data, 'vetPhone', 30)
+        && optString(data, 'insurance', 120)
+        && optString(data, 'notes', 1000)
+        && data.coat in ['charcoal', 'berry', 'sky', 'oak', 'sage']
+        && data.ownerId is string
+        && data.ownerId == data.createdBy
+        && data.memberUids is list
+        && data.memberUids.size() >= 1
+        && data.memberUids.size() <= 2
+        && data.memberUids.hasAll([data.ownerId])
+        && data.memberUids.toSet().size() == data.memberUids.size()
+        && (data.get('pendingInviteCode', null) == null || validInviteCode(data.pendingInviteCode))
+        && (data.get('deletedAt', null) == null || data.deletedAt is timestamp)
+        && data.createdBy is string;
+    }
+
+    function createPet(data) {
+      return isSignedIn()
+        && validPetContent(data)
+        && validCreatedAudit(data)
+        && data.ownerId == uid()
+        && data.createdBy == uid()
+        && data.memberUids == [uid()]
+        && data.pendingInviteCode == null
+        && data.deletedAt == null;
+    }
+
+    function basicsUpdate(oldDoc, data) {
+      return isMemberActiveData(oldDoc)
+        && data.diff(oldDoc.data).affectedKeys().hasOnly([
+          'name',
+          'photoDataUrl',
+          'breed',
+          'sex',
+          'birthDate',
+          'color',
+          'microchip',
+          'sterilized',
+          'allergies',
+          'conditions',
+          'vetName',
+          'vetPhone',
+          'insurance',
+          'notes',
+          'coat',
+          'updatedBy',
+          'updatedByName',
+          'updatedAt'
+        ])
+        && validPetContent(data)
+        && validUpdatedAudit(data, oldDoc.data)
+        && data.ownerId == oldDoc.data.ownerId
+        && data.memberUids == oldDoc.data.memberUids
+        && data.pendingInviteCode == oldDoc.data.pendingInviteCode
+        && data.createdBy == oldDoc.data.createdBy
+        && data.createdAt == oldDoc.data.createdAt
+        && data.deletedAt == oldDoc.data.deletedAt;
+    }
+
+    function softDeletePet(oldDoc, data) {
+      return isOwnerData(oldDoc)
+        && isActiveData(oldDoc)
+        && data.diff(oldDoc.data).affectedKeys().hasOnly(['deletedAt', 'updatedAt', 'updatedBy', 'updatedByName'])
+        && data.deletedAt == request.time
+        && data.updatedAt == request.time
+        && data.updatedBy == uid()
+        && nonEmptyMax(data.updatedByName, 80);
+    }
+
+    function setPendingInvite(petId, oldDoc, data) {
+      return isOwnerData(oldDoc)
+        && isActiveData(oldDoc)
+        && oldDoc.data.memberUids.size() == 1
+        && data.diff(oldDoc.data).affectedKeys().hasOnly([
+          'pendingInviteCode',
+          'updatedBy',
+          'updatedByName',
+          'updatedAt'
+        ])
+        && validInviteCode(data.get('pendingInviteCode', null))
+        && getAfterInvite(data.pendingInviteCode) != null
+        && getAfterInvite(data.pendingInviteCode).data.createdBy == uid()
+        && getAfterInvite(data.pendingInviteCode).data.petId == petId
+        && getAfterInvite(data.pendingInviteCode).data.status == 'active'
+        && getAfterInvite(data.pendingInviteCode).data.expiresAt > request.time
+        && data.updatedBy == uid()
+        && nonEmptyMax(data.updatedByName, 80)
+        && data.updatedAt == request.time;
+    }
+
+    function clearPendingInvite(oldDoc, data) {
+      return isOwnerData(oldDoc)
+        && isActiveData(oldDoc)
+        && oldDoc.data.memberUids.size() == 1
+        && data.get('pendingInviteCode', null) == null
+        && data.diff(oldDoc.data).affectedKeys().hasOnly([
+          'pendingInviteCode',
+          'updatedBy',
+          'updatedByName',
+          'updatedAt'
+        ])
+        && data.updatedBy == uid()
+        && nonEmptyMax(data.updatedByName, 80)
+        && data.updatedAt == request.time;
+    }
+
+    function removeCoParentPet(oldDoc, data) {
+      return isOwnerData(oldDoc)
+        && isActiveData(oldDoc)
+        && oldDoc.data.memberUids.size() == 2
+        && data.diff(oldDoc.data).affectedKeys().hasOnly([
+          'memberUids',
+          'updatedBy',
+          'updatedByName',
+          'updatedAt'
+        ])
+        && data.memberUids is list
+        && data.memberUids == [oldDoc.data.ownerId]
+        && data.pendingInviteCode == oldDoc.data.pendingInviteCode
+        && data.updatedBy == uid()
+        && nonEmptyMax(data.updatedByName, 80)
+        && data.updatedAt == request.time;
+    }
+
+    function joinPet(petId, oldDoc, data) {
+      return isSignedIn()
+        && isActiveData(oldDoc)
+        && oldDoc.data.memberUids.size() == 1
+        && !oldDoc.data.memberUids.hasAny([uid()])
+        && validInviteCode(oldDoc.data.get('pendingInviteCode', null))
+        && data.diff(oldDoc.data).affectedKeys().hasOnly([
+          'memberUids',
+          'pendingInviteCode',
+          'updatedBy',
+          'updatedByName',
+          'updatedAt'
+        ])
+        && data.memberUids is list
+        && data.memberUids == [oldDoc.data.ownerId, uid()]
+        && data.get('pendingInviteCode', null) == null
+        && getAfterInvite(oldDoc.data.pendingInviteCode) != null
+        && getAfterInvite(oldDoc.data.pendingInviteCode).data.petId == petId
+        && getAfterInvite(oldDoc.data.pendingInviteCode).data.createdBy == oldDoc.data.ownerId
+        && getAfterInvite(oldDoc.data.pendingInviteCode).data.status == 'used'
+        && getAfterInvite(oldDoc.data.pendingInviteCode).data.usedBy == uid()
+        && getAfterInvite(oldDoc.data.pendingInviteCode).data.expiresAt > request.time
+        && data.updatedBy == uid()
+        && nonEmptyMax(data.updatedByName, 80)
+        && data.updatedAt == request.time;
+    }
+
+    match /pets/{petId} {
+      allow get: if isMemberActiveData(resource);
+      allow list: if isMemberListActiveData(resource);
+      allow create: if createPet(request.resource.data);
+      allow update: if basicsUpdate(resource, request.resource.data)
+        || softDeletePet(resource, request.resource.data)
+        || setPendingInvite(petId, resource, request.resource.data)
+        || clearPendingInvite(resource, request.resource.data)
+        || removeCoParentPet(resource, request.resource.data)
+        || joinPet(petId, resource, request.resource.data);
+      allow delete: if false;
+
+      // ---- members ----
+
+      function validMemberContent(data, memberUid) {
+        return data.keys().hasOnly(['uid', 'role', 'displayName', 'email', 'joinedAt', 'inviteCode'])
+          && data.uid == memberUid
+          && data.uid == uid()
+          && data.role in ['owner', 'member']
+          && nonEmptyMax(data.displayName, 80)
+          && nonEmptyMax(data.email, 254)
+          && data.joinedAt == request.time
+          && (data.get('inviteCode', null) == null || validInviteCode(data.inviteCode));
+      }
+
+      function createOwnerMember(petId, memberUid, data) {
+        return isSignedIn()
+          && memberUid == uid()
+          && validMemberContent(data, memberUid)
+          && data.role == 'owner'
+          && data.inviteCode == null
+          && getAfterPet(petId) != null
+          && getAfterPet(petId).data.ownerId == uid()
+          && getAfterPet(petId).data.memberUids == [uid()]
+          && getAfterPet(petId).data.deletedAt == null;
+      }
+
+      function createCoParentMember(petId, memberUid, data) {
+        return isSignedIn()
+          && memberUid == uid()
+          && validMemberContent(data, memberUid)
+          && data.role == 'member'
+          && validInviteCode(data.get('inviteCode', null))
+          && getPet(petId) != null
+          && isActiveData(getPet(petId))
+          && getPet(petId).data.pendingInviteCode == data.inviteCode
+          && getAfterPet(petId) != null
+          && isActiveData(getAfterPet(petId))
+          && getAfterPet(petId).data.ownerId == getPet(petId).data.ownerId
+          && getAfterPet(petId).data.memberUids == [getPet(petId).data.ownerId, uid()]
+          && getAfterPet(petId).data.pendingInviteCode == null
+          && getAfterInvite(data.inviteCode) != null
+          && getAfterInvite(data.inviteCode).data.petId == petId
+          && getAfterInvite(data.inviteCode).data.createdBy == getPet(petId).data.ownerId
+          && getAfterInvite(data.inviteCode).data.status == 'used'
+          && getAfterInvite(data.inviteCode).data.usedBy == uid()
+          && getAfterInvite(data.inviteCode).data.expiresAt > request.time;
+      }
+
+      function ownerRemoveMember(petId, memberDoc) {
+        return isSignedIn()
+          && memberDoc.data.role == 'member'
+          && getAfterPet(petId) != null
+          && getAfterPet(petId).data.ownerId == uid()
+          && getAfterPet(petId).data.memberUids == [uid()]
+          && getAfterPet(petId).data.deletedAt == null;
+      }
+
+      match /members/{memberUid} {
+        allow get, list: if isMemberActiveData(getPet(petId));
+        allow create: if createOwnerMember(petId, memberUid, request.resource.data)
+          || createCoParentMember(petId, memberUid, request.resource.data);
+        allow update: if false;
+        allow delete: if ownerRemoveMember(petId, resource);
+      }
+
+      // ---- preventive ----
+
+      function validPreventiveContent(data) {
+        return data.keys().hasOnly([
+            'type',
+            'name',
+            'doneDate',
+            'intervalMonths',
+            'nextDueDate',
+            'note',
+            'createdBy',
+            'createdAt',
+            'updatedBy',
+            'updatedByName',
+            'updatedAt'
+          ])
+          && data.type in ['vaccine', 'deworming', 'tick_flea']
+          && (data.type == 'vaccine'
+            ? nonEmptyMax(data.get('name', null), 60)
+            : (data.get('name', null) == null || data.get('name', null) == ''))
+          && validDate(data.doneDate)
+          && data.intervalMonths is int
+          && data.intervalMonths >= 1
+          && data.intervalMonths <= 60
+          && validDate(data.nextDueDate)
+          && data.nextDueDate >= data.doneDate
+          && optString(data, 'note', 500);
+      }
+
+      match /preventive/{recordId} {
+        allow get, list: if isMemberActiveData(getPet(petId));
+        allow create: if isMemberActiveData(getPet(petId))
+          && validCreatedAudit(request.resource.data)
+          && validPreventiveContent(request.resource.data);
+        allow update: if isMemberActiveData(getPet(petId))
+          && validUpdatedAudit(request.resource.data, resource.data)
+          && validPreventiveContent(request.resource.data)
+          && request.resource.data.type == resource.data.type;
+        allow delete: if isMemberActiveData(getPet(petId));
+      }
+
+      // ---- visits ----
+
+      function validVisitContent(data) {
+        return (data.kind == 'hospital' && validHospitalContent(data))
+          || (data.kind == 'emergency' && validEmergencyContent(data))
+          || (data.kind == 'grooming' && validGroomingContent(data));
+      }
+
+      function validHospitalContent(data) {
+        return data.keys().hasOnly([
+            'kind',
+            'date',
+            'notes',
+            'reason',
+            'clinic',
+            'doctor',
+            'treatment',
+            'outcome',
+            'followUpDate',
+            'medicines',
+            'createdBy',
+            'createdAt',
+            'updatedBy',
+            'updatedByName',
+            'updatedAt'
+          ])
+          && validDate(data.date)
+          && optString(data, 'notes', 1000)
+          && nonEmptyMax(data.reason, 300)
+          && optString(data, 'clinic', 100)
+          && optString(data, 'doctor', 80)
+          && optString(data, 'treatment', 1000)
+          && optString(data, 'outcome', 500)
+          && optDate(data, 'followUpDate')
+          && data.medicines is list
+          && data.medicines.size() <= 10;
+      }
+
+      function validEmergencyContent(data) {
+        return data.keys().hasOnly([
+            'kind',
+            'date',
+            'time',
+            'notes',
+            'whatHappened',
+            'clinic',
+            'doctor',
+            'symptoms',
+            'treatment',
+            'outcome',
+            'followUpDate',
+            'medicines',
+            'createdBy',
+            'createdAt',
+            'updatedBy',
+            'updatedByName',
+            'updatedAt'
+          ])
+          && validDate(data.date)
+          && (data.get('time', null) == null || validTime(data.time))
+          && optString(data, 'notes', 1000)
+          && nonEmptyMax(data.whatHappened, 500)
+          && optString(data, 'clinic', 100)
+          && optString(data, 'doctor', 80)
+          && optString(data, 'symptoms', 500)
+          && optString(data, 'treatment', 1000)
+          && optString(data, 'outcome', 500)
+          && optDate(data, 'followUpDate')
+          && data.medicines is list
+          && data.medicines.size() <= 10;
+      }
+
+      function validGroomingContent(data) {
+        return data.keys().hasOnly([
+            'kind',
+            'date',
+            'notes',
+            'groomer',
+            'services',
+            'nextGroomDate',
+            'medicines',
+            'createdBy',
+            'createdAt',
+            'updatedBy',
+            'updatedByName',
+            'updatedAt'
+          ])
+          && validDate(data.date)
+          && optString(data, 'notes', 1000)
+          && optString(data, 'groomer', 80)
+          && data.services is list
+          && data.services.size() <= 6
+          && data.services.hasOnly(['bath', 'haircut', 'nails', 'ears', 'teeth', 'other'])
+          && data.services.toSet().size() == data.services.size()
+          && (data.services.size() > 0 || nonEmptyMax(data.get('notes', null), 1000))
+          && optDate(data, 'nextGroomDate')
+          && (data.get('medicines', null) == null || (data.medicines is list && data.medicines.size() == 0));
+      }
+
+      match /visits/{recordId} {
+        allow get, list: if isMemberActiveData(getPet(petId));
+        allow create: if isMemberActiveData(getPet(petId))
+          && validCreatedAudit(request.resource.data)
+          && validVisitContent(request.resource.data);
+        allow update: if isMemberActiveData(getPet(petId))
+          && validUpdatedAudit(request.resource.data, resource.data)
+          && validVisitContent(request.resource.data)
+          && request.resource.data.kind == resource.data.kind
+          && request.resource.data.date == resource.data.date;
+        allow delete: if isMemberActiveData(getPet(petId));
+      }
+
+      // ---- labs ----
+
+      function validLabContent(data) {
+        return data.keys().hasOnly([
+            'date',
+            'testName',
+            'value',
+            'unit',
+            'referenceRange',
+            'note',
+            'createdBy',
+            'createdAt',
+            'updatedBy',
+            'updatedByName',
+            'updatedAt'
+          ])
+          && validDate(data.date)
+          && nonEmptyMax(data.testName, 80)
+          && optString(data, 'value', 40)
+          && optString(data, 'unit', 20)
+          && optString(data, 'referenceRange', 40)
+          && optString(data, 'note', 500);
+      }
+
+      match /labs/{recordId} {
+        allow get, list: if isMemberActiveData(getPet(petId));
+        allow create: if isMemberActiveData(getPet(petId))
+          && validCreatedAudit(request.resource.data)
+          && validLabContent(request.resource.data);
+        allow update: if isMemberActiveData(getPet(petId))
+          && validUpdatedAudit(request.resource.data, resource.data)
+          && validLabContent(request.resource.data);
+        allow delete: if isMemberActiveData(getPet(petId));
+      }
+
+      // ---- weights ----
+
+      function validWeightContent(data, dateId) {
+        return data.keys().hasOnly([
+            'date',
+            'weightKg',
+            'note',
+            'createdBy',
+            'createdAt',
+            'updatedBy',
+            'updatedByName',
+            'updatedAt'
+          ])
+          && validDate(data.date)
+          && data.date == dateId
+          && data.weightKg is number
+          && data.weightKg > 0
+          && data.weightKg < 500
+          && optString(data, 'note', 200);
+      }
+
+      match /weights/{date} {
+        allow get, list: if isMemberActiveData(getPet(petId));
+        allow create: if isMemberActiveData(getPet(petId))
+          && validDate(date)
+          && validCreatedAudit(request.resource.data)
+          && validWeightContent(request.resource.data, date);
+        allow update: if isMemberActiveData(getPet(petId))
+          && validDate(date)
+          && validUpdatedAudit(request.resource.data, resource.data)
+          && validWeightContent(request.resource.data, date)
+          && resource.data.date == date;
+        allow delete: if isMemberActiveData(getPet(petId));
+      }
+    }
+
+    // ---- invites ----
+
+    function validInviteFields(data, code) {
+      return data.keys().hasOnly([
+          'code',
+          'petId',
+          'petName',
+          'createdBy',
+          'ownerName',
+          'status',
+          'createdAt',
+          'expiresAt',
+          'usedBy',
+          'usedAt'
+        ])
+        && data.code == code
+        && validInviteCode(data.code)
+        && data.petId is string
+        && data.petId.size() > 0
+        && nonEmptyMax(data.petName, 40)
+        && data.createdBy is string
+        && data.createdBy.size() > 0
+        && nonEmptyMax(data.ownerName, 80)
+        && data.status in ['active', 'used']
+        && data.createdAt is timestamp
+        && data.expiresAt is timestamp;
+    }
+
+    function createInvite(code, data) {
+      return isSignedIn()
+        && validInviteFields(data, code)
+        && data.createdBy == uid()
+        && data.status == 'active'
+        && data.createdAt == request.time
+        && data.expiresAt > data.createdAt
+        && data.expiresAt <= request.time + duration.value(24, 'h') + duration.value(5, 'm')
+        && data.usedBy == null
+        && data.usedAt == null
+        && getPet(data.petId) != null
+        && isActiveData(getPet(data.petId))
+        && getPet(data.petId).data.ownerId == uid()
+        && getPet(data.petId).data.memberUids == [uid()]
+        && getAfterPet(data.petId) != null
+        && isActiveData(getAfterPet(data.petId))
+        && getAfterPet(data.petId).data.ownerId == uid()
+        && getAfterPet(data.petId).data.pendingInviteCode == code;
+    }
+
+    function useInvite(code, data, old) {
+      return isSignedIn()
+        && old.status == 'active'
+        && old.expiresAt > request.time
+        && uid() != old.createdBy
+        && old.usedBy == null
+        && old.usedAt == null
+        && data.diff(old).affectedKeys().hasOnly(['status', 'usedBy', 'usedAt'])
+        && validInviteFields(data, code)
+        && data.petId == old.petId
+        && data.petName == old.petName
+        && data.createdBy == old.createdBy
+        && data.ownerName == old.ownerName
+        && data.createdAt == old.createdAt
+        && data.expiresAt == old.expiresAt
+        && data.status == 'used'
+        && data.usedBy == uid()
+        && data.usedAt == request.time
+        && getPet(old.petId) != null
+        && isActiveData(getPet(old.petId))
+        && getPet(old.petId).data.pendingInviteCode == code
+        && getAfterPet(old.petId) != null
+        && isActiveData(getAfterPet(old.petId))
+        && getAfterPet(old.petId).data.ownerId == old.createdBy
+        && getAfterPet(old.petId).data.memberUids == [old.createdBy, uid()]
+        && getAfterPet(old.petId).data.pendingInviteCode == null;
+    }
+
+    function deleteInvite(code, old) {
+      return isSignedIn()
+        && old.createdBy == uid()
+        && getAfterPet(old.petId) != null
+        && getAfterPet(old.petId).data.ownerId == uid()
+        && getAfterPet(old.petId).data.pendingInviteCode != code;
+    }
+
+    match /invites/{code} {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create: if createInvite(code, request.resource.data);
+      allow update: if useInvite(code, request.resource.data, resource.data);
+      allow delete: if deleteInvite(code, resource.data);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

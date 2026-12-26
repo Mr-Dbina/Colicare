@@ -26,20 +26,21 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     googleServicesFile,
     adaptiveIcon: {
       foregroundImage: './assets/android-icon-foreground.png',
-      backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
-      backgroundColor: '#F6F4F0',
+      backgroundColor: '#F8F5F0',
     },
     predictiveBackGestureEnabled: false,
   },
   plugins: [
+    './plugins/withCmakeObjectPathMax',
     'expo-router',
     [
       'expo-splash-screen',
       {
         backgroundColor: '#F6F4F0',
-        image: './assets/splash-icon.png',
-        imageWidth: 200,
+        // Android 12+ crops to a 192 dp circle. At 288 dp this art spans 172 dp.
+        image: './assets/android-icon-foreground.png',
+        imageWidth: 288,
       },
     ],
     '@react-native-firebase/app',

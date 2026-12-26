@@ -39,4 +39,13 @@ export const coatGradients = {
   sage: ['#3F5E4A', '#52755D'],
 } as const;
 
+// Tints drawn over a coat gradient or behind a sheet.
+export const overlays = {
+  scrim: '#00000038',
+  ring: '#FFFFFF24',
+  cardText: '#FFFFFFD9',
+  cardShadow: '#2F29282E',
+  backdrop: '#2A252473',
+} as const;
+
 export type CoatName = keyof typeof coatGradients;

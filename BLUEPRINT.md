@@ -208,7 +208,7 @@ Formats: P0 = must have for v1, P1 = should have.
 - Edge cases: one dog → no swipe; four or more dogs → only next two peek; missing photo → paw monogram; unknown birth date → "Age unknown"; no weight yet → "No weight yet".
 
 **US-8 (P0):** As a furparent, I want one Coming up list across all dogs, so I know what is due next.
-- Acceptance: lists next due per pet and preventive type plus next groom when set; overdue first, then soonest; each row has date label, dog names, care label; "See all" opens Records with filter; preview shows up to 4 rows.
+- Acceptance: lists next due per pet and preventive type (each vaccine by name) plus next groom when set; preventive care before grooming, then overdue first, then soonest; each item is a checklist card with `<dog names> - <care>`, the due date below, and a checkbox; dogs with the same care on the same date share one card; "See all" opens Records with filter; all items are shown.
 - Edge cases: none due → "Nothing due. Enjoy the cuddles."; after Mark done the row updates at once.
 
 #### Epic C: Health records
@@ -238,7 +238,7 @@ Formats: P0 = must have for v1, P1 = should have.
 - Edge cases: non-numeric value like "<0.1" allowed as text; long values cut off in list, full in detail.
 
 **US-15 (P0):** As a furparent, I want to log weight and see a trend, so I can spot gains or losses.
-- Acceptance: required date and weight > 0, stored kg with 2 decimals; same-date entry updates the existing record after confirmation; records page shows line chart of last 12 entries plus latest weight; Home shows sparkline per dog; display kg or lb per setting.
+- Acceptance: required date and weight > 0, stored kg with 2 decimals; same-date entry updates the existing record after confirmation; records page shows line chart of last 12 entries plus latest weight; Home shows the latest weight per dog; display kg or lb per setting.
 - Edge cases: 1 decimal lb, kg shown 2 decimals trimmed; single entry → dot only; unit switch does not change stored values.
 
 **US-16 (P0):** As a furparent, I want one medical records page per dog, so everything sits in one place.
@@ -266,11 +266,11 @@ Formats: P0 = must have for v1, P1 = should have.
 - Edge cases: no records → empty state per filter; many records → sections render with basic windowing; deleted dog excluded.
 
 **US-21 (P0):** As a furparent, I want Home tiles for recent Hospital visits, Emergency, Lab results, Grooming, and Weight trend, so each area is one tap away.
-- Acceptance: 2×2 tiles show latest record across dogs (name + date + short line) or "None yet"; Weight trend full width with sparkline per dog having ≥2 weights; tap tile opens Records with matching filter.
+- Acceptance: 2×2 tiles show latest record across dogs (name + date + short line) or "None yet"; Weight trend full width with each dog's name and latest weight; tap tile opens Records with matching filter.
 - Edge cases: no records → empty tile; soft-deleted dogs excluded.
 
 **US-22 (P1):** As a furparent, I want local reminders on due dates, so I don't forget vaccines and treatments.
-- Acceptance: toggle in Settings (default on) plus OS notification permission; schedules one notification at 09:00 device time for each preventive next due and next groom; identifiers are deterministic (`due_<petId>_<type>`); rebuilt on app open, on returning to foreground, after any change to preventive/grooming data.
+- Acceptance: toggle in Settings (default on) plus OS notification permission; schedules one notification at 09:00 device time for each preventive next due and next groom; identifiers are deterministic (`due_<petId>_<type>`, and `due_<petId>_vaccine_<name>` for each vaccine); rebuilt on app open, on returning to foreground, after any change to preventive/grooming data.
 - Edge cases: permission denied → in-app note, no crash; date in past → no reminder for past date; Android 12+ exact alarms fall back to inexact when not allowed; user logs out → cancel all Colicare reminders.
 
 **US-23 (P1):** As a furparent, I want to choose kg or lb, so weights read the way I think.
@@ -288,15 +288,15 @@ Formats: P0 = must have for v1, P1 = should have.
 | FR-5 | Dog create/edit with basics, compressed photo, coat. | P0 | US-5 |
 | FR-6 | Soft delete dog, owner only. | P0 | US-6 |
 | FR-7 | Home dog card deck with swipe, peek, tap to open records. | P0 | US-7 |
-| FR-8 | Coming up computes next due per pet/type + next groom, overdue first. | P0 | US-8 |
+| FR-8 | Coming up computes next due per pet/type, with each vaccine by name, + next groom, overdue first. | P0 | US-8 |
 | FR-9 | Preventive records with interval defaults and `addMonths` due computation. | P0 | US-9 |
 | FR-10 | Mark done creates a new preventive record. | P0 | US-10 |
 | FR-11 | Visits CRUD for hospital, emergency, grooming with kind-specific validation. | P0 | US-11..13 |
 | FR-12 | Medicines array on visits (max 10) with response field. | P0 | US-11, US-12 |
 | FR-13 | Lab results CRUD. | P0 | US-14 |
-| FR-14 | Weight CRUD, chart, sparkline, kg/lb display. | P0 | US-15 |
+| FR-14 | Weight CRUD, chart, kg/lb display. | P0 | US-15 |
 | FR-15 | Medical records page per dog with fixed section order. | P0 | US-16 |
-| FR-16 | Home tiles and weight sparklines. | P0 | US-21 |
+| FR-16 | Home tiles and latest weights. | P0 | US-21 |
 | FR-17 | Records timeline with filters. | P1 | US-20 |
 | FR-18 | Invite: create 10-char code, 24 h, single use, share sheet, revoke, resend. | P0 | US-17 |
 | FR-19 | Join by code via online transaction; atomic seat use. | P0 | US-18 |
@@ -352,7 +352,7 @@ Formats: P0 = must have for v1, P1 = should have.
 3. Auth screens and session.
 4. Data layer: paths, validators, due-date logic, mutations, invite logic.
 5. Design system, navigation shell.
-6. Home (deck, Coming up, tiles, sparklines).
+6. Home (deck, Coming up, tiles, latest weights).
 7. Medical records page and record forms.
 8. Invite, join, remove co-parent.
 9. Records timeline, Add sheet, Settings, reminders.
@@ -629,10 +629,10 @@ Local-first mobile client with a managed backend (Firebase). The device's native
 | Background jobs | None | All logic on device | Cloud Functions (Blaze only) | AI |
 | Push | None; local notifications via `expo-notifications` | No server, $0 | FCM server push (needs functions) | AI |
 | File storage | None; compressed photo data URL inside pet doc | Spark has no Storage | Firebase Storage (needs billing) | AI (A11) |
-| Charts | `react-native-svg` (already in Syncore) | One small polyline chart + sparkline, no chart dependency | Victory/chart-kit (extra dependency) | AI |
+| Charts | `react-native-svg` (already in Syncore) | One small polyline chart, no chart dependency | Victory/chart-kit (extra dependency) | AI |
 | Share | React Native `Share` API | Built in; opens SMS, Gmail, any app | Linking to `sms:`/`mailto:` only (no share sheet) | AI (A22) |
 | Photo | `expo-image-picker` + `expo-image-manipulator` + `expo-image` | Resize, compress, render | Upload original (doc limit) | AI |
-| Dates | `@react-native-community/datetimepicker` | Native date/time pickers | Custom pickers (more code) | AI |
+| Dates | In-app `CalendarDialog` and `TimeDialog` | Match the app's theme, no native code | `@react-native-community/datetimepicker` (used until Phase 8 Step 4) | User |
 | Random | `expo-crypto` | Crypto-strong code bytes | `Math.random` (guessable) | AI |
 
 **Option comparison (record):**
@@ -750,7 +750,7 @@ pets/{petId} 1─* preventive
 - **Worker base URL:** `EXPO_PUBLIC_WORKER_URL` (default `https://colicare-auth.<subdomain>.workers.dev`).
 - **Content type:** `application/json` for `/v1/*`; `text/html` for OAuth pages.
 - **Envelope:** `{ "success": true, "data": {...}, "error": null }` or `{ "success": false, "data": null, "error": { "code": "...", "message": "..." } }`.
-- **Browser bridge contract (copied from Syncore):** Google sign-in opens the system browser, not a WebView. App polls every 1.5 s up to 120 s; the callback HTML page opens `colicare://` to return to the app. State is 64 hex chars from `crypto.getRandomValues`, stored in KV 10 min; completed result (ID token) stored 120 s, read once and deleted. `GOOGLE_AUTH_REDIRECT_URI` must match the Worker callback URL exactly.
+- **Browser bridge contract (copied from Syncore):** Google sign-in opens the system browser, not a WebView. App polls after 1.5 s, then backs off by doubling to one poll every 12 s, up to 120 s, and only while it is in the foreground. A full attempt uses at most 14 requests, so two fit in the Worker limit of 30 requests / 10 min / IP. The first poll after returning always runs, even past 120 s; the callback HTML page opens `colicare://` to return to the app. State is 64 hex chars from `crypto.getRandomValues`, stored in KV 10 min; completed result (ID token) stored 120 s, read once and deleted. `GOOGLE_AUTH_REDIRECT_URI` must match the Worker callback URL exactly.
 
 ### 3.3 Endpoint Specifications (Worker)
 
@@ -897,7 +897,7 @@ Note on OP-12: member documents store `displayName` and `email` captured at join
 
 **TEST-2: addMonths end of month** — Covers US-9, FR-9. `addMonths('2026-01-31', 1) = '2026-02-28'`; `addMonths('2024-02-29', 12) = '2025-02-28'`; `addMonths('2026-07-12', 3) = '2026-10-12'`. Type: Unit.
 
-**TEST-3: Coming up selection** — Covers US-8, FR-8. Two dogs, one overdue vaccine and one future grooming, none due, duplicate types → only next due per pet/type + next groom, overdue first, dog names joined. Type: Unit.
+**TEST-3: Coming up selection** — Covers US-8, FR-8. Two dogs, one overdue vaccine and one future grooming, none due, duplicate types → only next due per pet/type (each vaccine by name) + next groom, overdue first, dog names joined. Type: Unit.
 
 **TEST-4: Mark done creates record** — Covers US-10, FR-10. Existing vaccine record + Mark done today interval 12 → new record with `doneDate = today`, `nextDue = addMonths(today,12)`, old doc unchanged. Type: Unit/Screen.
 
@@ -1291,7 +1291,7 @@ Signed in
 | E8 | New here? Create an account | Link | Push register |
 | E9 | Message area | Text | Errors/busy/status; live region |
 
-- **States:** idle; email open; Google pending; email pending; errors; offline; font load fallback to system font (never blocks login).
+- **States:** idle; email open; Google pending; email pending; errors; offline; waits up to 3 s for Nunito, then falls back to the system font (never blocks login).
 - **Validation:** email regex (`^[^\s@]+@[^\s@]+\.[^\s@]+$`, ≤254); password 8–128. Errors: "Enter a valid email." / "Password must be 8 to 128 characters."
 - **Related:** US-1, US-2, FLOW-1.
 
@@ -1310,17 +1310,17 @@ Signed in
 
 ### SCR-05: Home
 - **Purpose:** overview and navigation hub. **Entry:** tab, after login.
-- **Layout top→bottom:** safe area; header "Good morning, Chris" (time-based: morning <12, afternoon <18, evening otherwise; first name from profile; **no avatar**); dog card deck (top card ~200 px tall, next two peek below, horizontal swipe; page indicator under deck); "Coming up" header + "See all"; up to 4 due rows; tiles grid 2×2 (Hospital visits, Emergency, Lab results, Grooming); "Weight trend" card with one sparkline row per dog; bottom padding for pill tab bar.
+- **Layout top→bottom:** safe area; header "Good morning, Chris" (time-based: morning <12, afternoon <18, evening otherwise; first name from profile; **no avatar**); dog card deck (top card ~200 px tall, next two peek below, horizontal swipe; page indicator under deck); "Coming up" header + "See all"; one checklist card per due item (no calendar or day strip); tiles grid 2×2 (Hospital visits, Emergency, Lab results, Grooming); "Weight trend" card with one row per dog (name left, latest weight right); bottom padding for pill tab bar.
 - **Elements:**
 
 | ID | Element | Behavior |
 |---|---|---|
 | E1 | Greeting | Read-only; no avatar, no notifications icon |
 | E2 | Dog card deck | Swipe left/right; tap front card → SCR-08; peek tap brings forward |
-| E3 | Coming up row | Date pill (red "Overdue" / "Today" / "Jul 19"), dog names, care label; tap → SCR-08 records; overdue rows expose small "Mark done" chip (opens SCR-10 mark done) |
+| E3 | Coming up card | Accent bar on the left in the status color, title `Luca & Puma - Rabies`, due date below (with "Overdue" or "Today" in front), checkbox on the right; tap card → SCR-08 records; tap checkbox → SCR-10 mark done, or SCR-11 new groom; a card with several dogs asks "Which dog?" first |
 | E4 | See all | SCR-14 filtered All |
 | E5 | Tiles | Show latest across dogs: dog name + date + short text; empty "None yet"; tap → SCR-14 filter |
-| E6 | Weight trend | Sparkline per dog + latest value; tap → Records Weight filter |
+| E6 | Weight trend | Name + latest weight per dog; tap → Records Weight filter |
 | E7 | Empty state | No dogs: "No dogs yet" + Add dog + Join with code |
 
 - **States:** loading skeleton; empty no dogs; empty records; offline banner; data normal; soft-deleted dogs excluded.
@@ -1354,7 +1354,7 @@ Signed in
 
 ### SCR-09: Pet basics form
 - **Purpose:** add/edit dog. **Entry:** Add dog, Dogs, records overflow, empty Home.
-- **Fields:** photo picker (tap circle: Choose photo / Take photo optional — library only in v1; Remove photo); Name*; Breed; Sex segmented Male / Female / Unknown; Birth date (date picker, clearable, not future); Color/coat description; Microchip; Sterilized toggle; Allergies (multiline); Conditions (multiline); Vet name; Vet phone (phone keyboard); Insurance; Notes (multiline); Coat picker (5 swatches) with card preview.
+- **Fields:** photo picker (tap circle: Choose photo / Take photo optional — library only in v1; Remove photo); Name*; Breed ("+ Add another breed" for mixed breeds); Sex segmented Male / Female / Unknown; Birth date (date picker, clearable, not future); Color/coat description; Microchip; Sterilized toggle; Allergies (multiline); Conditions (multiline); Vet name; Vet phone (phone keyboard); Insurance; Notes (multiline); Coat picker (5 swatches) with card preview.
 - **Validation:** name 1–40; all text ≤ listed caps Doc 4; birth date ≤ today; photo pipeline limits.
 - **Actions:** Save (primary), Cancel. Save creates pet + owner member in one batch (OP-3).
 
@@ -1376,10 +1376,10 @@ Signed in
 - **Actions:** Save, Delete (edit).
 
 ### SCR-12: Lab form
-- **Fields:** Date* (≤ today); Test name*; Value; Unit; Reference range; Note. Max lengths per Doc 4. Save/Delete.
+- **Fields:** Date* (≤ today); Test name*; Value; Unit (picker with common units, plus "Other / Custom" for typed text); Reference range; Note. Max lengths per Doc 4. Save/Delete.
 
 ### SCR-13: Weight form
-- **Fields:** Date* (≤ today); Weight* decimal > 0, shown in current unit, stored kg (2 decimals); Note. Same-date existing entry → confirm "Replace the weight for <date>?". Save/Delete.
+- **Fields:** Date* (≤ today); Weight* decimal > 0, shown in current unit, stored kg (2 decimals); Note. Same-date existing entry → confirm "Replace the weight?" with the date and saved weight in the message. The date of a saved entry is locked. Save/Delete.
 
 ### SCR-14: Records timeline
 - **Purpose:** cross-dog timeline and filter destination from Home tiles. **Entry:** tab, tiles, Coming up See all.
@@ -1494,7 +1494,7 @@ N/A: light-only v1 (A6). Add later with the same semantic tokens; login scene ke
 
 - White card text must meet 4.5:1 on the gradient; test each coat with `contrast.ts`; bottom info strip sits on a `rgba(0,0,0,0.22)` scrim for extra margin.
 - Card details: rounded 24 px, height ~200 px, 20 px padding, subtle inner border `rgba(255,255,255,0.14)`, soft outer shadow `0 10px 24px rgba(47,41,40,0.18)`.
-- Brand row: paw mark in a small circle + "Colicare" 13 px bold, top-left. Photo: 64 px circle top-right with `--surface` 2 px ring. Name 24 px Nunito 900. Identity line 13 px 500 at 85% white. Bottom info strip: three columns (Breed, Born, Weight), labels 10 px 700 at 75% white uppercase tracked 0.6, values 13 px 700 white, single-line ellipsis.
+- Brand row: paw mark in a small circle + "Colicare" 13 px bold, top-left. Photo: 64 px circle top-right with `--surface` 2 px ring. Name 24 px Nunito 900. Identity line 13 px 500 at 85% white. Bottom info strip: three columns (Breed, Born, Weight), labels 10 px 700 at 75% white uppercase tracked 0.6, values 13 px 700 white, single-line ellipsis. With several breeds the strip wraps instead.
 
 ### 2.4 Color Rules
 
@@ -1506,7 +1506,7 @@ N/A: light-only v1 (A6). Add later with the same semantic tokens; login scene ke
 
 ## 3. Typography
 
-Font: **Nunito** (weights 500/700/900 via `@expo-google-fonts/nunito`), fallback system sans. Load at root; login falls back without blocking.
+Font: **Nunito** (weights 500/700/900 via `@expo-google-fonts/nunito`), fallback system sans. Load at root before the first text is drawn, for at most 3 s; then login falls back to the system font. Android keeps the first measured width, so text drawn before the font loads is cut off.
 
 | Style | Weight | Size / line height | Use |
 |---|---|---|---|
@@ -1552,10 +1552,10 @@ Font: **Nunito** (weights 500/700/900 via `@expo-google-fonts/nunito`), fallback
 - **CMP-5 Bottom pill tab bar:** floating surface pill, 1 px edge, 5 labels; active = coal pill with white icon+label; inactive = muted icon only for Home/Dogs/Records/Settings; center + is a 48 px charcoal circle raised above bar. 44 px hit targets. Safe-area bottom inset.
 - **CMP-6 Bottom sheet:** overlay `rgba(42,37,36,0.45)` (tap to close except destructive), rounded top 32, drag handle 36×4, max height 90%, scrollable content, pinned footer with primary button, keyboard-avoiding; `KeyboardAvoidingView` + scroll.
 - **CMP-7 Chips/filters:** pill; default surface + edge border + text; selected coal fill + white text; status pills: success (`--success-soft` bg, `--success` text), warning, overdue (`--signal-soft`, `--signal-ink`), emergency badge (red cross icon + "Emergency").
-- **CMP-8 Date fields:** read-only pill field showing formatted date (`Jul 12, 2026`); opens native date picker (spinner/inline); clear button where optional; time picker for emergency.
+- **CMP-8 Date fields:** read-only pill field showing formatted date (`Jul 12, 2026`); opens an in-app calendar dialog (month and year arrows, selected day as a coal pill, Cancel / OK); clear button where optional; in-app time picker for emergency.
 - **CMP-9 Segmented control:** rounded 999 track `--surface-2`; selected segment coal pill white text; used for sex, units, preventive type, how given.
 - **CMP-10 Medicine editor (CMP-9 subcomponent):** list rows with name + compact summary (dose · frequency · response), edit/remove; Add medicine dashed-outline pill; expanded row inside a surface-2 rounded card with fields and Save medicine / Cancel.
-- **CMP-11 Weight chart:** SVG line (`--primary` 2.5 px, rounded caps) + circles on latest point, `--border` horizontal gridlines at 3 levels, min/max/date labels in Small; empty state; single-point dot; Sparkline: 64×24 SVG polyline with latest dot, `--signal`? no — use `--primary` line and `--signal` only if latest trend flagged? Keep `--primary`.
+- **CMP-11 Weight chart:** SVG line (`--primary` 2.5 px, rounded caps) + circles on latest point, `--border` horizontal gridlines at 3 levels, min/max/date labels in Small; empty state; single-point dot.
 - **CMP-12 States:** skeleton (surface-2 blocks with 1.2 s opacity pulse, respects reduced motion); empty (paw mark + title + one line + optional primary button); error banner (`--danger-soft` bg, `--danger` text, 16 radius, icon); offline banner slim (`--warning-soft` bg, `--warning` text, no action); toast.
 - **CMP-13 Invite sheet block:** code displayed in a dashed-border surface-2 box, 22 px Nunito 900, letter spacing 4; expiry line; buttons stack.
 - **CMP-14 Switches/toggles:** track `--edge` off, `--primary` on; 44 px row target.
@@ -1613,7 +1613,7 @@ Font: **Nunito** (weights 500/700/900 via `@expo-google-fonts/nunito`), fallback
 |---|---|
 | Sign in title / subtitle | "When's my next shot?" / "Log in to see upcoming vaccines and every pet's health history." |
 | Sign in buttons | "Continue with Google", "Use email instead", "Log in", "Forgot password?", "New here? Create an account" |
-| Sign in messages | "Signing in." / "Demo only…" never used; errors: "You're offline. Connect to sign in." / "Google sign-in isn't set up yet" / "Email or password is incorrect." |
+| Sign in messages | "Signing in." / "Demo only…" never used; errors: "You're offline. Connect to sign in." / "Google sign-in isn't set up yet" / "Email or password is incorrect. If you joined with Google, use Continue with Google." / "This sign-in method isn't turned on yet." |
 | Register | "Create your account", "Create account", "Already have an account? Log in"; helper "8 to 128 characters." |
 | Reset | "Reset your password", "Send reset link", "If an account exists for that email, a reset link is on the way.", "Back to sign in" |
 | Greeting | "Good morning, {name}", "Good afternoon, {name}", "Good evening, {name}" |
@@ -1626,8 +1626,8 @@ Font: **Nunito** (weights 500/700/900 via `@expo-google-fonts/nunito`), fallback
 | Grooming | "Last groom", "Add groom", "Groomer or shop", "Services", "Next groom", "Bath", "Haircut", "Nails", "Ears", "Teeth", "Other" |
 | Emergency | "Add emergency", "What happened", "e.g. Ate something, mouth went bubbly", "Hospital or clinic", "Doctor", "Symptoms", "What was done", "Outcome", "Follow-up date", "Medicines", "Add medicine", "Medicine name", "Dose", "How given", "Oral", "Injection", "Topical", "Other", "Frequency", "Days", "What it did" |
 | Hospital | "Add hospital visit", "Reason for visit", "Clinic", "Doctor", "What was done", "Outcome", "Follow-up date", "Notes" |
-| Labs | "Add lab result", "Test name", "Value", "Unit", "Reference range", "Note" |
-| Weight | "Add weight", "Weight (kg)" / "Weight (lb)", "Replace the weight for {date}?" |
+| Labs | "Add lab result", "Test name", "Value", "Unit", "Choose a unit", "Other / Custom", "Custom unit", "Reference range", "Note" |
+| Weight | "Add weight", "Weight (kg)" / "Weight (lb)", "Replace the weight?" |
 | Share | "Shared with", "Just you", "You and {name}", "{n} of 2 furparents", "Create invite code", "Send invite code", "Copy code", "New code", "Revoke", "Expires in {h} h", "Remove {name}", "Delete {dog}" |
 | Share message | "Join {dog} on Colicare. Invite code: {CODE}. Expires in 24 h." |
 | Join | "Join with code", "Ask the dog's owner for the 10-character code.", "Join", errors as SCR-17 |
@@ -1768,7 +1768,7 @@ Rules: read/update only `request.auth.uid == uid`; create allowed on first sign-
 |---|---|---|---|
 | `name` | string | Req | 1–40 trimmed |
 | `photoDataUrl` | string \| null | Opt | `data:image/jpeg;base64,...`, ≤ 600,000 chars (TYPICAL < 100,000) |
-| `breed` | string | Opt | ≤ 60 |
+| `breed` | string | Opt | ≤ 60; several breeds are joined with ` × ` |
 | `sex` | string | Req | `male` \| `female` \| `unknown`; default `unknown` |
 | `birthDate` | string \| null | Opt | `YYYY-MM-DD`, not after today (client validates) |
 | `color` | string | Opt | Coat color description, ≤ 60 |
@@ -1824,7 +1824,7 @@ Create: owner doc created in the same batch as the pet by the creator (`memberUi
 | `updatedByName` | string | Req | Display name of writer |
 | `updatedAt` | timestamp | Req | `serverTimestamp()` |
 
-"Last done" per type = record with greatest `doneDate`, tie-break greatest `createdAt`. "Next due" per type = the `nextDueDate` of that same latest record (see U-3 in §6). Mark done creates a new record; old records stay. Edit/delete allowed for both members.
+Vaccines are tracked by `name`, ignoring capitals and extra spaces, so a new Rabies shot never hides an overdue DHPPi shot (approved 2026-12-26). "Type" below means one vaccine name, deworming, or tick & flea. "Last done" per type = record with greatest `doneDate`, tie-break greatest `createdAt`. "Next due" per type = the `nextDueDate` of that same latest record (see U-3 in §6). Mark done creates a new record; old records stay. Edit/delete allowed for both members.
 
 ### TBL-5: `pets/{petId}/visits/{recordId}` (kind: hospital | emergency | grooming)
 
@@ -2175,7 +2175,7 @@ Rules for the builder:
 | 2 | Backend | Firebase project, rules, indexes, emulator tests, Worker | Rules suite passes; Worker `/health` green | M2 |
 | 3 | Authentication | Sign-in from `pet care.html` look, register, reset, Google, session, sign-out guard | Auth unit/screen tests pass; real email login works on dev build | M3 |
 | 4 | Data layer | Paths, validators, dates, units, mutations, invite logic, selectors | Unit tests pass; rules tests still pass | M4 |
-| 5 | Shell and Home | Tokens, components, tab bar, dog deck, Coming up, tiles, sparklines | Home screen tests pass; device check | M5 |
+| 5 | Shell and Home | Tokens, components, tab bar, dog deck, Coming up, tiles, latest weights | Home screen tests pass; device check | M5 |
 | 6 | Records | Medical records page and all record forms | Record flow tests pass on device | M6 |
 | 7 | Sharing | Invite sheet, share sheet, join, remove, permission-denied | Two-account flow passes | M7 |
 | 8 | Finish | Records timeline, Settings, reminders, offline/polish/a11y | Full gates + manual offline script pass | M8 |
@@ -2218,11 +2218,11 @@ Tasks:
 - [x] `app.config.ts`: name Colicare, slug `colicare`, scheme `colicare`, android package `com.colicare.app`, iOS bundle id `com.colicare.app`, portrait only, light UI; Google plugin only when `google-services.json` exists (otherwise build fails: documented in README).
 - [x] `.gitignore`: `.env`, `google-services.json`, `GoogleService-Info.plist`, `worker/.dev.vars`, build dirs. `git init`.
 - [x] `src/lib/config.ts`: read `EXPO_PUBLIC_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_APP_ID`, optional `_GOOGLE_WEB_CLIENT_ID`, `_WORKER_URL`; throw naming first missing variable. `.env.example` lists all.
-- [x] `src/lib/firebase.ts`: the only file that touches RNFirebase; exports `auth`, `db`, `googleProvider`; dev-only emulator switch.
+- [x] `src/lib/firebase.ts`: the only file that touches RNFirebase; exports `auth`, `db`; dev-only emulator switch.
 - [x] `src/lib/errors.ts` + tests: port Syncore error mapping (`auth/invalid-credential`, `auth/email-already-in-use`, `auth/weak-password`, `auth/network-request-failed`, `permission-denied`, etc.) to `AppError`.
 - [x] `src/lib/dates.ts` + `src/lib/units.ts` + tests: `todayDateOnly`, `isValidDateOnly`, `addMonths` (end-of-month clamp), `formatDate`, `ageLabel`, `kgToLb`, `formatWeight`, `lbToKg`, `roundKg`.
 - [x] `src/theme/tokens.ts`, `typography.ts`, `contrast.ts` + test: exact hexes from Doc 3 Part B §2.1, coat gradients §2.3, WCAG contrast helper asserting body/coat pairs ≥ 4.5:1.
-- [x] Font loading in root layout (Nunito 500/700/900) with fallback to system font if load is slow/fails (login must not block).
+- [x] Font loading in root layout (Nunito 500/700/900) with fallback to system font if load fails or takes over 3 s (login must not block).
 - [x] `npm scripts`: `lint`, `typecheck`, `test`, `test:rules` (stub fails with "write in Phase 2" until then? better: add in Phase 2), `format`.
 - [x] `README.md` skeleton: prerequisites (Node 22, JDK 21, Android Studio), setup, dev build command, known problems.
 - [ ] Smoke test: `npx expo prebuild` then `npx expo run:android` with a minimal placeholder screen using Nunito + tokens and a config check.
@@ -2237,15 +2237,15 @@ Tasks:
 
 Tasks:
 
-- [ ] Create Firebase project `colicare` (Spark), enable Email/Password and Google providers, create Firestore in production mode.
-- [ ] Emulator config `firebase.json`: firestore rules `firebase/firestore.rules`, indexes `firebase/firestore.indexes.json`, emulator port 8085, UI 4000; `firebase/seed.ts` refuses unless `FIRESTORE_EMULATOR_HOST` is set.
-- [ ] `firebase/firestore.rules`: implement Doc 4 §8 exactly with helpers, default-deny, enum/length/date-format checks, partial-write diffs, `getAfter` invite chain. Include `pendingInviteCode` rules and join transition.
-- [ ] `firebase/firestore.indexes.json`: IDX-1 (`pets`: `memberUids` CONTAINS + `deletedAt` ASC).
-- [ ] Rules test harness: `@firebase/rules-unit-testing` with project `demo-colicare-rules`; helpers `seedPet`, `seedInvite`, `seedMember`, `seedRecord`.
-- [ ] Rules tests TEST-8, TEST-9, TEST-10 and every rule branch in Doc 4 §8.2: member/outsider reads and writes; owner-only invite create/revoke, member removal, soft delete, hard delete denied; join transaction valid & 3rd member denied; expired/used/revoked/own code denied; `invites` list denied; `users` other denied; records CRUD with audit fields; photo over cap denied; after soft delete everything denied.
-- [ ] `worker/`: copy Syncore `googleAuth.ts` routes (`/v1/auth/google/start`, `/oauth/google-auth/callback`, `/v1/auth/google/status`) and `/health`, replace branding with Colicare, scheme `colicare://`, KV binding `COLIKARE_KV`; `wrangler.toml`, `.dev.vars.example`; port Worker unit tests (TEST-14).
-- [ ] `npm run test:rules` script wired to emulator (`firebase emulators:exec --only firestore "jest --config jest.rules.config.js"`).
-- [ ] `firebase login`, deploy rules/indexes to the real project at the end of the phase (or after tests pass).
+- [x] Create Firebase project `colicare` (Spark), enable Email/Password and Google providers, create Firestore in production mode.
+- [x] Emulator config `firebase.json`: firestore rules `firebase/firestore.rules`, indexes `firebase/firestore.indexes.json`, emulator port 8085, UI 4000; `firebase/seed.ts` refuses unless `FIRESTORE_EMULATOR_HOST` is set.
+- [x] `firebase/firestore.rules`: implement Doc 4 §8 exactly with helpers, default-deny, enum/length/date-format checks, partial-write diffs, `getAfter` invite chain. Include `pendingInviteCode` rules and join transition.
+- [x] `firebase/firestore.indexes.json`: IDX-1 (`pets`: `memberUids` CONTAINS + `deletedAt` ASC).
+- [x] Rules test harness: `@firebase/rules-unit-testing` with project `demo-colicare-rules`; helpers `seedPet`, `seedInvite`, `seedMember`, `seedRecord`.
+- [x] Rules tests TEST-8, TEST-9, TEST-10 and every rule branch in Doc 4 §8.2: member/outsider reads and writes; owner-only invite create/revoke, member removal, soft delete, hard delete denied; join transaction valid & 3rd member denied; expired/used/revoked/own code denied; `invites` list denied; `users` other denied; records CRUD with audit fields; photo over cap denied; after soft delete everything denied.
+- [x] `worker/`: copy Syncore `googleAuth.ts` routes (`/v1/auth/google/start`, `/oauth/google-auth/callback`, `/v1/auth/google/status`) and `/health`, replace branding with Colicare, scheme `colicare://`, KV binding `COLIKARE_KV`; `wrangler.toml`, `.dev.vars.example`; port Worker unit tests (TEST-14).
+- [x] `npm run test:rules` script wired to emulator (`firebase emulators:exec --only firestore "jest --config jest.rules.config.js"`).
+- [x] `firebase login`, deploy rules/indexes to the real project at the end of the phase (or after tests pass).
 
 **Gate:** `npm run test:rules` passes all rules tests; `worker` `npm test` and `npx tsc --noEmit` pass; Worker `/health` returns ok locally with `wrangler dev`; rules/indexes deployed.
 
@@ -2255,12 +2255,14 @@ Tasks:
 
 **Goal:** auth screens matching the approved cream look, all auth flows, session persistence, sign-out guard.
 
+Postponed by the user on 2026-12-26: password reset (`resetPassword`, `forgot-password.tsx`). It stays unchecked below. Login-to-home routing was postponed too, then built in Phase 5. The native Google picker was postponed too, then built the same day at the user's request.
+
 Tasks:
 
 - [ ] `src/features/auth/validation.ts`: port Syncore rules (email regex, password 8–128, name 1–80, confirm match, code normalization helper) + tests.
 - [ ] `src/features/auth/AuthProvider.tsx`: RNFirebase `onAuthStateChanged`; `signInEmail`, `register`, `resetPassword`, `signInGoogle`, `signOut` with OP-13; `ensureProfile` (`users/{uid}` create/update with 300/700 ms retry); exposes `{user, profile, initializing, error}`.
-- [ ] `src/features/auth/googleBridge.ts`: Worker start/status polling (1.5 s interval, 120 s cap), cancel, offline/not-configured mapping, `Linking.openURL`; tests with mocked `fetch` (TEST-14 app side).
-- [ ] `src/features/auth/nativeGoogle.ts`: Android picker via `@react-native-google-signin/google-signin` when `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` is set; maps DEVELOPER_ERROR to not-configured; otherwise bridge.
+- [x] `src/features/auth/googleBridge.ts`: Worker start/status polling (1.5 s backing off to 12 s, 120 s cap), cancel, offline/not-configured mapping, `Linking.openURL`; tests with mocked `fetch` (TEST-14 app side).
+- [x] `src/features/auth/nativeGoogle.ts`: Android picker via `@react-native-google-signin/google-signin` when `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` is set; maps DEVELOPER_ERROR to not-configured; otherwise bridge.
 - [ ] `src/components/LoginScene.tsx` + SVG dog holding the Colicare health-record card from `pet care.html`: cream glow background, dog art (recolored from Syncore `LoginDog` or HTML), panel overlap, chart rows, title "When's my next shot?", subtitle, Google pill, "Use email instead" toggle, email/password fields, Forgot password link, "New here? Create an account". Pet interactions (heart burst, 3 speech lines, reduced-motion off). `<title>` irrelevant on native: app name shows as Colicare.
 - [ ] `src/app/(auth)/sign-in.tsx`, `register.tsx`, `forgot-password.tsx`: flows per SCR-01..03; inline errors; banner mapping; busy states with Cancel for Google; neutral reset panel; offline messages.
 - [ ] `src/app/_layout.tsx`: providers (Auth, Theme, SafeArea) + auth gate routing signed-in → `(app)/home`, signed-out → `(auth)/sign-in`; boot splash SCR-04 with retry/sign-out on profile failure.
@@ -2275,15 +2277,23 @@ Tasks:
 
 **Goal:** all Firestore reads/writes and pure logic, fully tested without UI.
 
+Built on 2026-12-26 with these differences from the task text:
+
+- Joining checks the invite only. The rules hide a dog from non-members, so the pet read in Doc 4 §8.3 is not possible. A revoked code or a full dog shows "That code doesn't work. Ask for a new one."
+- The rules refuse a changed `date` on a saved visit, so `updateVisit` refuses it too.
+- Due status has four values: `overdue`, `today`, `soon` (within 30 days), and `ok`.
+- `createInvite` uses a transaction instead of a batch, so a code is never shown before the server has it.
+- `DataProvider` is used by the `(app)` layout since Phase 5.
+
 Tasks:
 
-- [ ] `src/lib/paths.ts`: typed path builders for all Doc 4 paths; `src/lib/constants.ts`: enums, defaults, caps.
-- [ ] `src/features/pets/`: `petSchema` validators (name 1–40, lengths per TBL-2, birth date ≤ today, sex/coat enums), `photo.ts` (pick → manipulate 512 px / 0.6 → data URL; retry 384 px / 0.5; cap 600,000; tests TEST-12), `createPet` (batch, OP-3), `updatePet` (partial changed fields only), `softDeletePet` (OP-5), `watchMyPets` (Q-1).
-- [ ] `src/features/records/`: validators per TBL-4..7; `preventive.ts` (add/edit/delete, Mark done → new record, latest per type selector U-3, due status `overdue|today|soon|upcoming|ok`); `visits.ts` (hospital/emergency/grooming validation, medicines ≤ 10, medicine add/remove helpers, last groom); `labs.ts`; `weights.ts` (doc ID = date, kg conversion, same-date replace confirm); `selectors.ts` (coming up, tiles latest, merged timeline, sparkline series last 12/7).
-- [ ] `src/features/reminders/planner.ts`: pure function mapping due dates to notification plans (skip past dates, 09:00 local, deterministic ids `due_<petId>_<type>` / `due_<petId>_groom`), unit-tested (TEST-13 logic part).
-- [ ] `src/features/owners/`: `inviteCode.ts` (generate 10 chars via `expo-crypto` with rejection sampling, normalize input, validate format; tests TEST-7), `invites.ts` (`createInvite` batch + collision retry, `revokeInvite`, `watchInvite` by pendingInviteCode), `members.ts` (`removeMember` batch OP-11), `redeemInvite` transaction OP-10 with error codes per SCR-17.
-- [ ] `src/features/records/recorderContext.tsx` (or `DataProvider`): root pets listener + per-pet record/member listeners with cached snapshots, `pendingWrites`, `permissionDenied` event.
-- [ ] Unit tests for every validator/selector/helper; unit tests for mutation functions with an injected fake Firestore (or emulator integration tests) covering TEST-1, TEST-2, TEST-3, TEST-4, TEST-5, TEST-6, TEST-11 partial.
+- [x] `src/lib/paths.ts`: typed path builders for all Doc 4 paths; `src/lib/constants.ts`: enums, defaults, caps.
+- [x] `src/features/pets/`: `petSchema` validators (name 1–40, lengths per TBL-2, birth date ≤ today, sex/coat enums), `photo.ts` (pick → manipulate 512 px / 0.6 → data URL; retry 384 px / 0.5; cap 600,000; tests TEST-12), `createPet` (batch, OP-3), `updatePet` (partial changed fields only), `softDeletePet` (OP-5), `watchMyPets` (Q-1).
+- [x] `src/features/records/`: validators per TBL-4..7; `preventive.ts` (add/edit/delete, Mark done → new record, latest per type selector U-3, due status `overdue|today|soon|upcoming|ok`); `visits.ts` (hospital/emergency/grooming validation, medicines ≤ 10, medicine add/remove helpers, last groom); `labs.ts`; `weights.ts` (doc ID = date, kg conversion, same-date replace confirm); `selectors.ts` (coming up, tiles latest, merged timeline, sparkline series last 12/7).
+- [x] `src/features/reminders/planner.ts`: pure function mapping due dates to notification plans (skip past dates, 09:00 local, deterministic ids `due_<petId>_<type>` / `due_<petId>_vaccine_<name>` / `due_<petId>_groom`), unit-tested (TEST-13 logic part).
+- [x] `src/features/owners/`: `inviteCode.ts` (generate 10 chars via `expo-crypto` with rejection sampling, normalize input, validate format; tests TEST-7), `invites.ts` (`createInvite` batch + collision retry, `revokeInvite`, `watchInvite` by pendingInviteCode), `members.ts` (`removeMember` batch OP-11), `redeemInvite` transaction OP-10 with error codes per SCR-17.
+- [x] `src/features/records/recorderContext.tsx` (or `DataProvider`): root pets listener + per-pet record/member listeners with cached snapshots, `pendingWrites`, `permissionDenied` event.
+- [x] Unit tests for every validator/selector/helper; unit tests for mutation functions with an injected fake Firestore (or emulator integration tests) covering TEST-1, TEST-2, TEST-3, TEST-4, TEST-5, TEST-6, TEST-11 partial.
 
 **Gate:** `npm test` covers all pure logic and passes; rules tests still pass; no raw hex or string Firestore paths outside allowed modules.
 
@@ -2293,17 +2303,26 @@ Tasks:
 
 **Goal:** design system components, tab bar, and the full Home screen.
 
+Built on 2026-12-26 with these differences from the task text:
+
+- Only the components these screens use were built. The date and time fields, `Switch`, `Toast`, and `WeightChart` wait for the phase that needs them, so those two tasks stay unchecked.
+- The Add dog form (SCR-09) moved up from Phase 6, so Home can be tested with a real dog. Birth date is typed as `YYYY-MM-DD` until the date field exists. Editing a dog stays in Phase 6.
+- The tabs are in `(app)/(tabs)/`, so the Add dog form can cover the tab bar. The Add sheet is `src/components/AddSheet.tsx`, not a route.
+- Cards, due rows, tiles, and the weight trend open the Records tab, which shows "Coming soon". Join with code, Mark done, and the record forms show "Coming soon".
+- Lost access (OP-14) was built here instead of in Phase 7.
+- The deck wraps around from the last dog to the first.
+
 Tasks:
 
 - [ ] Components in `src/components/`: `PillButton` (primary/outline/link/ghost/destructive, 5 px shadow), `TextField`/`PasswordField` (56 px round, error state, focus ring), `SectionCard`, `Chip` + `StatusPill`, `SegmentedControl`, `BottomSheet` (handle, overlay, pinned footer, KeyboardAvoiding), `Toast`, `OfflineBanner`, `Skeleton`, `EmptyState`, `Switch`, `DateField`/`TimeField`, `PhotoPickerAvatar` — each with accessibility props and token-only colors.
-- [ ] `src/app/(app)/_layout.tsx`: pill tab bar (Home, Dogs, +, Records, Settings; active dark pill; center + 48 px circle opens Add sheet); bottom inset handling; hidden on stacked records/form routes.
-- [ ] `src/components/DogCard.tsx`: front card per Doc 3 §2.3 (Colicare brand, photo/monogram, name, identity line, info strip Breed/Born/Weight, scrim, coat gradients) + compact list variant.
-- [ ] `src/components/HomeDeck.tsx`: stacked deck with top card + next two peeks, horizontal swipe with spring, tap front → records, tap peek brings forward, page dots + accessible "Next dog" button, empty state.
-- [ ] `src/app/(app)/home.tsx` (SCR-05): greeting by time of day with first name, no avatar; deck; Coming up with up to 4 rows (overdue first; overdue rows expose "Mark done" chip) + "See all"; 2×2 tiles (Hospital visits, Emergency, Lab results, Grooming) from selectors; Weight trend card with sparkline per dog (SVG); loading skeleton; offline banner; no-dogs empty state with Add dog / Join with code.
-- [ ] `src/components/Charts.tsx`: `Sparkline` (64×24) and `WeightChart` (SVG line, gridlines, min/max/latest labels, text summary for accessibility).
-- [ ] `src/app/(app)/dogs.tsx` (SCR-06): list of dogs (card compact), Add dog, Join with code, shared indicator "1 of 2"; empty state.
-- [ ] `src/app/(app)/add.tsx` (SCR-07): Add sheet actions (Add dog, Join with code, Preventive care, Hospital visit, Emergency, Grooming, Lab result, Weight) with dog chooser when >1 dog; offline hint for Join.
-- [ ] Screen tests: Home (loading, empty, with dogs, Coming up order, overdue Mark done, tiles, sparkline), Dogs, deck navigation.
+- [x] `src/app/(app)/_layout.tsx`: pill tab bar (Home, Dogs, +, Records, Settings; active dark pill; center + 48 px circle opens Add sheet); bottom inset handling; hidden on stacked records/form routes.
+- [x] `src/components/DogCard.tsx`: front card per Doc 3 §2.3 (Colicare brand, photo/monogram, name, identity line, info strip Breed/Born/Weight, scrim, coat gradients) + compact list variant.
+- [x] `src/components/HomeDeck.tsx`: stacked deck with top card + next two peeks, horizontal swipe with spring, tap front → records, tap peek brings forward, page dots + accessible "Next dog" button, empty state.
+- [x] `src/app/(app)/home.tsx` (SCR-05): greeting by time of day with first name, no avatar; deck; Coming up with up to 4 rows (overdue first; overdue rows expose "Mark done" chip) + "See all"; 2×2 tiles (Hospital visits, Emergency, Lab results, Grooming) from selectors; Weight trend card with sparkline per dog (SVG); loading skeleton; offline banner; no-dogs empty state with Add dog / Join with code.
+- [x] `src/components/Sparkline.tsx` (64×24, removed again in Phase 6) and `src/components/WeightChart.tsx` (SVG line, gridlines, min/max and date labels, text summary for accessibility). `WeightChart` was built in Phase 6.
+- [x] `src/app/(app)/dogs.tsx` (SCR-06): list of dogs (card compact), Add dog, Join with code, shared indicator "1 of 2"; empty state.
+- [x] `src/app/(app)/add.tsx` (SCR-07): Add sheet actions (Add dog, Join with code, Preventive care, Hospital visit, Emergency, Grooming, Lab result, Weight) with dog chooser when >1 dog; offline hint for Join.
+- [x] Screen tests: Home (loading, empty, with dogs, Coming up order, overdue Mark done, tiles, sparkline), Dogs, deck navigation.
 
 **Gate:** Home/Deck/Dogs/Add tests pass; Android dev build shows approved card look at 360 and 390 widths (screenshot check); tab bar works; no console errors offline.
 
@@ -2313,17 +2332,38 @@ Tasks:
 
 **Goal:** per-dog medical records page with all sections and all record forms.
 
+Built in four steps, each confirmed on the phone before the next: 1 Dog page, 2 Preventive care, 3 Visits, 4 Lab results and Weight. Step 1 was confirmed by the user on a Redmi Note 11 on 2026-12-26 (all 5 checks). Steps 2, 3, and 4, the Home checklist cards, and the notification permission were confirmed by the user on the same phone on 2026-12-26 (all checks). The unit picker and the in-app "Replace the weight?" dialog were added after that and confirmed on the same phone on 2026-12-26 (checks 1 to 4). Step 5, Connect everything, was confirmed by the user on the same phone (all 5 final checks). The plain Weight trend rows and several breeds per dog were confirmed on the same phone on 2026-12-26, which completes this phase. Tasks below that are still unticked differ from what was built, as listed here. Toasts and "Edited by" were not built, and are part of the Phase 8 plan. Differences from the task text:
+
+- Edit and Delete are links on the Dog page instead of an overflow menu. Share arrives in Phase 7.
+- Each vaccine name has its own last done, next due, Mark done, and history, because vaccines are tracked by name.
+- Edit and Delete for a preventive record are on its history row. The form itself has no Delete.
+- Next due follows the done date and interval until a date is picked by hand. A saved date that differs from the calculated one counts as picked by hand.
+- Home shows Coming up as checklist cards, added on 2026-12-26 at the user's request (US-8, SCR-05 E3). The checkbox opens the Mark done form and is never shown as checked; saving moves the card to its next date. For grooming it opens the Add groom form, because the next date is chosen by hand.
+- Local reminders were moved up from Phase 8 at the user's request. The Settings switch and the permission note stay in Phase 8.
+- The three visit kinds share one form and one section component. Each section shows the newest visit in short, and all visits under Show history, where Edit and Delete are.
+- The date of a saved visit is shown but locked, because the rules refuse a change. An edit sends only the changed fields. The medicines count as one field.
+- Medicines open one at a time and are saved with the visit, so there is no separate Save medicine button.
+- The clinic field is labeled "Hospital or clinic" for hospital visits too, and the "What happened" example is shown below the field.
+- Lab results and weight share one section component and one form frame. Edit and Delete are on the history rows, as with visits. An edit sends only the changed fields.
+- The date of a lab result can be edited. The date of a weight is locked, because it is the record's ID.
+- "Replace the weight?" shows the date and the saved weight in its message, and replaces the note as well. It is an in-app dialog, not Android's alert.
+- The weight chart spaces its entries by date and marks each with a dot, the latest one larger. The change next to the latest weight is counted from the numbers on screen.
+- The Home tiles, the Weight trend rows, and the Coming up cards open the Dog page at the matching section, at the user's request, instead of the filtered Records tab (US-21, SCR-05 E5 and E6). An empty tile asks "Which dog?" when there is more than one dog. "See all" opens the Records tab, which was built in Phase 8 Step 1.
+- The sparkline on Home was removed on 2026-12-26 at the user's request. A Weight trend row shows only the name and the latest weight.
+- A dog can have several breeds, added on 2026-12-26 at the user's request. They share the `breed` text, so the rules did not change.
+- Toasts and "Edited by" were added in Phase 8 Step 3.
+
 Tasks:
 
 - [ ] `src/app/(app)/pets/[petId]/records.tsx` (SCR-08): top bar (Back, overflow: Edit basics, Share, Delete dog for owner); header card (photo, name, breed · sex · age, latest weight, Shared with summary); unavailable state when pet missing/deleted/forbidden.
-- [ ] Basics section: all TBL-2 fields, "Add details" for empties, Edit basics → SCR-09.
-- [ ] Preventive section: 3 type rows (last done, next due + status pill, history expand, Mark done + Add); history rows with edit/delete confirm.
-- [ ] Grooming section: last groom, next groom, history, Add groom.
-- [ ] Emergency section: red-cross header, history entries (date/time, what happened, doctor/hospital, symptoms, treatment, outcome, follow-up, medicines with name/dose/route/frequency/days/response), Add emergency.
-- [ ] Hospital visits section: history, Add hospital visit.
-- [ ] Lab results section: history (date, test, value+unit, range, note), Add lab.
-- [ ] Weight section: chart last 12, latest + change, history, Add weight.
-- [ ] Forms (full-screen or bottom sheet per Doc 3): `src/features/pets/PetForm.tsx` (SCR-09), `PreventiveForm.tsx` (SCR-10, add/edit/mark-done modes), `VisitForm.tsx` (SCR-11, kind hospital/emergency/grooming; medicine editor CMP-10), `LabForm.tsx` (SCR-12), `WeightForm.tsx` (SCR-13, unit-aware, same-date confirm).
+- [x] Basics section: all TBL-2 fields, "Add details" for empties, Edit basics → SCR-09.
+- [x] Preventive section: 3 type rows (last done, next due + status pill, history expand, Mark done + Add); history rows with edit/delete confirm.
+- [x] Grooming section: last groom, next groom, history, Add groom.
+- [x] Emergency section: red-cross header, history entries (date/time, what happened, doctor/hospital, symptoms, treatment, outcome, follow-up, medicines with name/dose/route/frequency/days/response), Add emergency.
+- [x] Hospital visits section: history, Add hospital visit.
+- [x] Lab results section: history (date, test, value+unit, range, note), Add lab.
+- [x] Weight section: chart last 12, latest + change, history, Add weight.
+- [x] Forms (full-screen or bottom sheet per Doc 3): `src/features/pets/PetForm.tsx` (SCR-09), `PreventiveForm.tsx` (SCR-10, add/edit/mark-done modes), `VisitForm.tsx` (SCR-11, kind hospital/emergency/grooming; medicine editor CMP-10), `LabForm.tsx` (SCR-12), `WeightForm.tsx` (SCR-13, unit-aware, same-date confirm).
 - [ ] Shared form behavior: inline validation on blur/save, error banner on rule/network failure, Save disabled while pending, Delete with confirm, partial-field updates on edit, `updatedBy`/`updatedByName` set, toasts "Saved"/"Deleted".
 - [ ] Detail views/expand rows hide empty optional fields; records show "Edited by <name>" + relative/date time.
 - [ ] Screen tests for each form's validation and success path (TEST-4, TEST-5, TEST-6 UI level) and records page sections/empty states.
@@ -2338,12 +2378,22 @@ Tasks:
 
 Tasks:
 
-- [ ] `src/features/owners/ShareSheet.tsx` (SCR-16): member rows (You · Creator; co-parent name · Co-parent); "1 of 2"/"2 of 2 furparents"; invite states (none / creating / active code box CMP-13 / error / offline disabled); "Send invite code" via RN `Share.share({ message: 'Join <dog> on Colicare. Invite code: <CODE>. Expires in 24 h.' })`; "Copy code" via `Clipboard.setStringAsync` from `expo-clipboard` + toast "Code copied"; owner-only "New code" (revokes old active then creates), "Revoke", per co-parent "Remove <name>" confirm; owner-only "Delete <dog>" confirm naming dog and loss.
-- [ ] `src/app/(app)/join.tsx` (SCR-17): code input auto-uppercase, strip spaces/dashes, max 10, error copy per code (invalid/not found/expired/used/revoked/own/already/cap/offline); busy state; offline hint; success toast and route to Home.
-- [ ] Wire ShareSheet from Records header ("Shared with") and overflow.
-- [ ] Reminder/refresh hooks: after invite use or removal, update members listener; owner sheet reflects 2 of 2 with Send disabled.
-- [ ] Permission-denied handling in DataProvider → OP-14: banner "You no longer have access to these records.", cancel reminders, sign out, terminate + clearPersistence; test.
-- [ ] Tests: ShareSheet states (unit/screen), redeem errors mapping, join screen, permission-denied handler.
+Built on 2026-12-26. The user confirmed all 5 steps of the two-account test on a Redmi Note 11 on the same day. A third account being refused was not part of that test and is covered by tests only. Differences from the task text:
+
+- The Share sheet opens from the "1 of 2 furparents" line on the Dog page. There is no overflow menu.
+- Delete dog stays on the Dog page only.
+- The Share sheet uses no toasts. "Code copied." and the other results show inside the sheet, and "You joined Papu." shows on Home until another screen is opened.
+- The invite message gives the time that is left, so a code sent later does not promise 24 h.
+- Revoke and Remove are queued while offline, and are confirmed only after the server agrees. Create and New code are disabled while offline and until the dog's last change is on the server.
+- The Join field shows the code as typed and has no length limit. Capitals, spaces, and dashes are handled when Join is tapped, because rewriting the text while typing repeats letters on some Android keyboards.
+- A revoked code shows the same message as an unknown one. A third furparent normally sees "That code was already used.", because joining uses up the only code.
+
+- [x] `src/features/owners/ShareSheet.tsx` (SCR-16): member rows (You · Creator; co-parent name · Co-parent); "1 of 2"/"2 of 2 furparents"; invite states (none / creating / active code box CMP-13 / error / offline disabled); "Send invite code" via RN `Share.share({ message: 'Join <dog> on Colicare. Invite code: <CODE>. Expires in 24 h.' })`; "Copy code" via `Clipboard.setStringAsync` from `expo-clipboard` + toast "Code copied"; owner-only "New code" (revokes old active then creates), "Revoke", per co-parent "Remove <name>" confirm; owner-only "Delete <dog>" confirm naming dog and loss.
+- [x] `src/app/(app)/join.tsx` (SCR-17): code input auto-uppercase, strip spaces/dashes, max 10, error copy per code (invalid/not found/expired/used/revoked/own/already/cap/offline); busy state; offline hint; success toast and route to Home.
+- [x] Wire ShareSheet from Records header ("Shared with") and overflow.
+- [x] Reminder/refresh hooks: after invite use or removal, update members listener; owner sheet reflects 2 of 2 with Send disabled.
+- [x] Permission-denied handling in DataProvider → OP-14: banner "You no longer have access to these records.", cancel reminders, sign out, terminate + clearPersistence; test.
+- [x] Tests: ShareSheet states (unit/screen), redeem errors mapping, join screen, permission-denied handler.
 
 **Gate:** tests pass; two-account manual test on two Android devices/emulator passes: owner creates code, shares via share sheet, co-parent joins, both see/edit same record; owner removes co-parent; co-parent app signs out/clears on next sync; third account is refused with limit message.
 
@@ -2353,17 +2403,29 @@ Tasks:
 
 **Goal:** remaining screens, reminders, offline polish, accessibility, full verification.
 
+Built in four steps, approved by the user on 2026-12-26, each confirmed on the phone before the next: 1 Records tab, 2 Settings, 3 Polish, 4 Final checks. Step 1 was confirmed by the user on a Redmi Note 11 on 2026-12-26. Step 2 was confirmed by the user on a Redmi Note 11 on 2026-12-26 (all 6 checks). Step 3 was confirmed by the user on a Redmi Note 11 on 2026-12-26 (all 5 checks). Step 4 was confirmed by the user on a Redmi Note 11 on 2026-12-26 (A dialogs and calendar 1 to 4, B airplane mode 1 to 4, C unsynced sign-out 1 to 5). Differences from the task text:
+
+- The Records tab is at `src/app/(app)/(tabs)/records.tsx`. Its filters are the wrapping pills shared with the forms (`Choices`), not a row that scrolls sideways.
+- A row shows the dog's name, not its photo.
+- The Home tiles do not open the filtered Records tab (see Phase 6). "See all" opens it with All.
+- Settings is at `src/app/(app)/(tabs)/settings.tsx`. It does not show the number of planned reminders (SCR-15), and Sign out stays in the account card.
+- A changed name does not reach the Share sheet of dogs that are already shared, because the rules do not let a member change their own member entry.
+- Toasts are used for "Saved" and "Deleted" only. "Code copied" stays inside the Share sheet, and "You joined Papu" stays on Home.
+- "Edited by" shows only on records that were changed after they were added, with the date but not the time.
+- With text at 130% or larger, the deck on Home shows only the front card, and the invite code stops growing.
+- At the user's request, every confirmation and error message uses one Colicare dialog (`showDialog()`), and date and time fields open a Colicare calendar and time picker instead of Android's (CMP-8). They were added in Step 4.
+
 Tasks:
 
-- [ ] `src/app/(app)/records.tsx` (SCR-14): filter chips All/Preventive/Hospital/Emergency/Grooming/Labs/Weight; merged timeline from selectors grouped by month; rows show dog, type badge, date, summary; tap → dog records with section anchor; empty per-filter copy.
-- [ ] `src/app/(app)/settings.tsx` (SCR-15): account card (display name edit inline → update `users/{uid}`; email read-only), units segmented kg|lb writing `users/{uid}.preferredUnit`, reminders toggle + permission status line, About (version 0.1.0, Colicare), Sign out with guard.
-- [ ] `src/features/reminders/scheduler.ts`: `expo-notifications` permission request, Android channel, schedule one notification per due item at 09:00 local with deterministic identifier, cancel all on toggle off/sign out; rebuild on app launch, AppState foreground, and data-provider snapshot changes after online sync; Android exact-alarm fallback to inexact; permission-denied note; tests with mocked notifications (TEST-13).
-- [ ] Photo/card polish, skeleton states, toasts, empty states, motion (deck spring, sheet slide, press scale; reduced motion respected).
-- [ ] Accessibility pass: labels/hints on icon buttons, live regions for banners, 44×44 targets, text scale 200% check on 360×640, card deck next button, chart summaries, contrast test.
-- [ ] Offline run script (GL-2) + fixes: cold launch airplane mode; add weight + emergency offline; force-close; reopen offline; reconnect; navigate all tabs offline.
-- [ ] Sign-out guard verified: pending writes → dialog; cancel; confirm; no pending direct.
-- [ ] `README.md` full setup (emulator + real project + Worker + Google config + troubleshooting).
-- [ ] Final full gates and update Progress Tracker.
+- [x] (Step 1, confirmed on the phone) `src/app/(app)/(tabs)/records.tsx` (SCR-14): filter chips All/Preventive/Hospital/Emergency/Grooming/Labs/Weight; merged timeline from selectors grouped by month; rows show dog, type badge, date, summary; tap → dog records with section anchor; empty per-filter copy.
+- [x] (Step 2, confirmed on the phone) `src/app/(app)/(tabs)/settings.tsx` (SCR-15): account card (display name edit inline → update `users/{uid}`; email read-only), units segmented kg|lb writing `users/{uid}.preferredUnit`, reminders toggle + permission status line, About (version 0.1.0, Colicare), Sign out with guard.
+- [x] (Built in Phase 6. The Settings toggle and the permission-denied note were built in Step 2 and confirmed on the phone) `src/features/reminders/scheduler.ts`: `expo-notifications` permission request, Android channel, schedule one notification per due item at 09:00 local with deterministic identifier, cancel all on toggle off/sign out; rebuild on app launch, AppState foreground, and data-provider snapshot changes after online sync; Android exact-alarm fallback to inexact; permission-denied note; tests with mocked notifications (TEST-13).
+- [x] (Step 3, confirmed on the phone) Photo/card polish, skeleton states, toasts, empty states, motion (deck spring, sheet slide, press scale; reduced motion respected).
+- [x] (Step 3, confirmed on the phone) Accessibility pass: labels/hints on icon buttons, live regions for banners, 44×44 targets, text scale 200% check on 360×640, card deck next button, chart summaries, contrast test.
+- [x] (Step 4, confirmed on the phone) Offline run script (GL-2) + fixes: cold launch airplane mode; add weight + emergency offline; force-close; reopen offline; reconnect; navigate all tabs offline.
+- [x] (Step 4, confirmed on the phone) Sign-out guard verified: pending writes → dialog; cancel; confirm; no pending direct.
+- [x] `README.md` full setup (emulator + real project + Worker + Google config + troubleshooting).
+- [x] Final full gates and update Progress Tracker.
 
 **Gate:** `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:rules`, Worker tests all pass; GL-2 manual script passes on two accounts; no secrets in git (`git grep` check); checklist in TRD §4.8 complete.
 
@@ -2391,14 +2453,14 @@ Tasks:
 
 | Phase | Status | Gate result | Notes |
 |---|---|---|---|
-| 1 Foundation | Not started | — | — |
-| 2 Backend | Not started | — | — |
-| 3 Authentication | Not started | — | — |
-| 4 Data layer | Not started | — | — |
-| 5 Shell and Home | Not started | — | — |
-| 6 Records | Not started | — | — |
-| 7 Sharing | Not started | — | — |
-| 8 Finish | Not started | — | — |
+| 1 Foundation | In progress | Checks and `assembleDebug` pass; the app opens on a Redmi Note 11 | Waiting for the user to confirm the smoke test |
+| 2 Backend | In progress | Rules tests, Worker tests, and local `/health` pass | Google sign-in through the local Worker not yet tested |
+| 3 Authentication | Done | Auth tests pass | Built: Google bridge, login screen, email sign-in, create account, `AuthProvider` with `users/{uid}` profile, sign-out guard. Google and email sign-in, restart persistence, and sign-out confirmed on a device. Sign-in with the native Google picker is verified on a Redmi Note 11 without opening Chrome. Cancelling it and the login screen fitting without scrolling are confirmed too. The auth gate was built in Phase 5. Postponed on 2026-12-26: password reset |
+| 4 Data layer | Done | App tests and 34 emulator tests pass; no raw Firestore paths outside `paths.ts` | Used by the Phase 5 screens |
+| 5 Shell and Home | Done | 269 app tests, 34 rules tests, typecheck, lint, and format pass | Built, including the Add dog form from Phase 6. The user confirmed adding two dogs, the deck, the Add sheet, the offline banner, and sign-out and sign-in on a Redmi Note 11. Date and time fields, `Switch`, `Toast`, and `WeightChart` move to the phases that need them. Large text not checked on the phone |
+| 6 Records | Done | 450 app tests, 40 rules tests, typecheck, lint, and format pass | Steps 1 to 4 and the Home checklist cards confirmed on a Redmi Note 11. The unit picker and the "Replace the weight?" dialog are confirmed too (checks 1 to 4). Step 5 (Connect everything) is confirmed (all 5 final checks). Several breeds and the plain Weight trend rows are confirmed. A delivered reminder has not been seen yet |
+| 7 Sharing | Done | 497 app tests, 41 rules tests, typecheck, lint, and format pass | Share sheet, Join screen, and Remove co-parent are built. The two-account phone test is confirmed on a Redmi Note 11 (steps 1 to 5). A third account being refused is covered by tests only |
+| 8 Finish | Done | 585 app tests, 45 rules tests, 9 Worker tests, typecheck, lint, and format pass | Step 1 (Records tab) is confirmed on a Redmi Note 11. Step 2 (Settings) is confirmed too (all 6 checks). Step 3 (Polish) is confirmed (all 5 checks). Step 4 (Final checks) is confirmed: dialogs and calendar (4 checks), airplane mode (4 checks), and the unsynced sign-out warning (5 checks) |
 | 9 Deployment | Not started | — | — |
 
 Status values: `Not started`, `In progress`, `Gate failing`, `Done`. Update this table at each phase boundary.

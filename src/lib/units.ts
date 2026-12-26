@@ -29,3 +29,14 @@ export function formatWeight(kg: number, unit: WeightUnit = 'kg'): string {
   const rounded = roundKg(kg);
   return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')} kg`;
 }
+
+// The number shown on screen: two decimals for kg, one for lb.
+export function shownWeight(kg: number, unit: WeightUnit): number {
+  return unit === 'lb' ? Number(kgToLb(kg).toFixed(1)) : roundKg(kg);
+}
+
+// Compares the numbers on screen, so the change always adds up. undefined when they are the same.
+export function formatChange(from: number, to: number, unit: WeightUnit): string | undefined {
+  const change = Number((shownWeight(to, unit) - shownWeight(from, unit)).toFixed(2));
+  return change === 0 ? undefined : `${change > 0 ? '+' : '−'}${Math.abs(change)} ${unit}`;
+}

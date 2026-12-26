@@ -13,13 +13,18 @@ export type AppErrorCode =
   | 'EMAIL_INVALID'
   | 'EMAIL_IN_USE'
   | 'WEAK_PASSWORD'
+  | 'PROVIDER_DISABLED'
   | 'GOOGLE_COLLISION'
   | 'GOOGLE_NOT_CONFIGURED'
   | 'GOOGLE_UNAVAILABLE'
   | 'GOOGLE_CANCELLED'
   | 'PERMISSION_DENIED'
   | 'REAUTH_REQUIRED'
-  | 'CONFLICT';
+  | 'CONFLICT'
+  | 'INVITE_NOT_FOUND'
+  | 'INVITE_USED'
+  | 'INVITE_EXPIRED'
+  | 'ALREADY_MEMBER';
 
 export class AppError extends Error {
   readonly code: AppErrorCode;
@@ -58,6 +63,7 @@ const FIREBASE_CODES: Record<string, AppErrorCode> = {
   'auth/email-already-in-use': 'EMAIL_IN_USE',
   'auth/weak-password': 'WEAK_PASSWORD',
   'auth/account-exists-with-different-credential': 'GOOGLE_COLLISION',
+  'auth/operation-not-allowed': 'PROVIDER_DISABLED',
   'auth/network-request-failed': 'OFFLINE',
   'auth/too-many-requests': 'RATE_LIMITED',
   'auth/user-disabled': 'UNAUTHORIZED',
@@ -69,7 +75,8 @@ const FIREBASE_CODES: Record<string, AppErrorCode> = {
 function codeOf(error: unknown): string | undefined {
   if (typeof error === 'object' && error !== null && 'code' in error) {
     const code = (error as { code: unknown }).code;
-    if (typeof code === 'string') return code;
+    // React Native Firebase reports firestore/unavailable where the map has unavailable.
+    if (typeof code === 'string') return code.replace(/^firestore\//, '');
   }
   return undefined;
 }
@@ -84,6 +91,8 @@ function firebaseError(code: AppErrorCode): AppError {
       return new AppError(code, copy.auth.register.emailInUse, false);
     case 'WEAK_PASSWORD':
       return new AppError(code, copy.validation.password, false);
+    case 'PROVIDER_DISABLED':
+      return new AppError(code, copy.auth.signIn.providerDisabled, false);
     case 'GOOGLE_COLLISION':
       return new AppError(code, copy.auth.signIn.googleCollision, false);
     case 'OFFLINE':
