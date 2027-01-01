@@ -25,6 +25,33 @@ export const colors = {
 
 export type ColorToken = keyof typeof colors;
 
+// Dark surfaces for controls that follow the OS scheme. Built from the same palette, inverted:
+// espresso backgrounds with cream pills and white text. The rest of v1 stays light-only.
+export const darkColors: Record<ColorToken, string> = {
+  bg: colors.primary,
+  surface: colors.primary,
+  surface2: colors.text,
+  field: colors.text,
+  border: colors.textMuted,
+  edge: colors.textMuted,
+  shade: colors.text,
+  text: colors.bg,
+  textMuted: colors.shade,
+  primary: colors.bg,
+  onPrimary: colors.primary,
+  signal: colors.signal,
+  signalInk: colors.signal,
+  signalSoft: colors.text,
+  success: colors.success,
+  successSoft: colors.text,
+  warning: colors.warning,
+  warningSoft: colors.text,
+  danger: colors.signal,
+  dangerSoft: colors.text,
+  focus: colors.bg,
+  heart: colors.heart,
+};
+
 // Login-only multi-stop gradients; every other screen uses flat semantic colors.
 export const loginGradients = {
   bgGlow: ['#FFFFFF', '#F7F1EF', '#F4F3EE', '#EDF1F3', '#F3EFF4'],

@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 
 import { copy } from '@/lib/copy';
-import { colors } from '@/theme/tokens';
+import { colors, darkColors } from '@/theme/tokens';
 import { typography } from '@/theme/typography';
 
 type AuthFieldProps = Omit<TextInputProps, 'style'> & {
@@ -79,34 +79,56 @@ export function AuthField({
   );
 }
 
-type ButtonProps = { label: string; onPress: () => void; disabled?: boolean };
+type Tone = 'light' | 'dark';
+
+type ButtonProps = { label: string; onPress: () => void; disabled?: boolean; tone?: Tone };
 
 type SubmitButtonProps = ButtonProps & { busy: boolean; danger?: boolean };
 
-export function SubmitButton({ label, onPress, disabled = false, busy, danger = false }: SubmitButtonProps) {
+export function SubmitButton({
+  label,
+  onPress,
+  disabled = false,
+  busy,
+  danger = false,
+  tone = 'light',
+}: SubmitButtonProps) {
   const off = disabled || busy;
+  const dark = tone === 'dark';
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: off, busy }}
       disabled={off}
       onPress={onPress}
-      style={({ pressed }) => [styles.submit, danger && styles.danger, pressed && styles.pressed, off && styles.off]}
+      style={({ pressed }) => [
+        styles.submit,
+        dark && !danger && styles.submitDark,
+        danger && styles.danger,
+        pressed && styles.pressed,
+        off && styles.off,
+      ]}
     >
-      {busy && <ActivityIndicator color={colors.onPrimary} />}
-      <Text style={styles.submitText}>{label}</Text>
+      {busy && <ActivityIndicator color={dark && !danger ? darkColors.onPrimary : colors.onPrimary} />}
+      <Text style={[styles.submitText, dark && !danger && styles.submitTextDark]}>{label}</Text>
     </Pressable>
   );
 }
 
-export function SecondaryButton({ label, onPress }: ButtonProps) {
+export function SecondaryButton({ label, onPress, tone = 'light' }: ButtonProps) {
+  const dark = tone === 'dark';
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.submit, styles.secondary, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.submit,
+        styles.secondary,
+        dark && styles.secondaryDark,
+        pressed && styles.pressed,
+      ]}
     >
-      <Text style={[styles.submitText, styles.secondaryText]}>{label}</Text>
+      <Text style={[styles.submitText, styles.secondaryText, dark && styles.secondaryTextDark]}>{label}</Text>
     </Pressable>
   );
 }
@@ -219,8 +241,23 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     boxShadow: `0px 5px 0px 0px ${colors.edge}`,
   },
+  secondaryDark: {
+    borderColor: darkColors.edge,
+    backgroundColor: darkColors.surface2,
+    boxShadow: `0px 5px 0px 0px ${darkColors.edge}`,
+  },
   secondaryText: {
     color: colors.text,
+  },
+  secondaryTextDark: {
+    color: darkColors.text,
+  },
+  submitDark: {
+    backgroundColor: darkColors.primary,
+    boxShadow: `0px 5px 0px 0px ${darkColors.shade}`,
+  },
+  submitTextDark: {
+    color: darkColors.onPrimary,
   },
   pressed: {
     transform: [{ scale: 0.96 }],

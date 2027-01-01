@@ -92,7 +92,11 @@ describe('Add a visit', () => {
 
   it('saves an emergency with its time and two medicines', async () => {
     await render(<VisitForm kind="emergency" pet={PAPU} />);
-    for (const name of ['Time', 'Hour 7', 'Minute 05', 'AM', 'OK']) await press(name);
+    await press('Time');
+    await fireEvent.changeText(screen.getByLabelText('Hour'), '7');
+    await fireEvent.changeText(screen.getByLabelText('Minute'), '05');
+    await press('AM');
+    await press('OK');
     await type('What happened', 'Ate something');
     await press('Add medicine');
     await type('Medicine name', 'Charcoal');

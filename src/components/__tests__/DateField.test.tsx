@@ -148,15 +148,19 @@ describe('DateField', () => {
 describe('DateField time', () => {
   const showTime = (value: string | null) =>
     render(<DateField label="Time" mode="time" value={value} onChange={onChange} />);
+  const field = (name: string) => screen.getByLabelText(name);
 
   it('opens on the saved time and returns HH:mm', async () => {
     await showTime('23:15');
     expect(button('Time')).toHaveTextContent(/11:15/);
     await press('Time');
-    for (const name of ['Hour 11', 'Minute 15', 'PM']) expect(button(name)).toBeSelected();
-    await press('Hour 7');
-    await press('Minute 05');
+    expect(field('Hour').props.value).toBe('11');
+    expect(field('Minute').props.value).toBe('15');
+    expect(button('PM')).toBeSelected();
+    await fireEvent.changeText(field('Hour'), '7');
+    await fireEvent.changeText(field('Minute'), '05');
     await press('AM');
+    expect(button('AM')).toBeSelected();
     expect(onChange).not.toHaveBeenCalled();
     await press('OK');
     expect(onChange.mock.calls).toEqual([['07:05']]);
@@ -168,7 +172,9 @@ describe('DateField time', () => {
   ])('reads and returns 12:15 %s as %s', async (half, time) => {
     await showTime(time);
     await press('Time');
-    for (const name of ['Hour 12', half]) expect(button(name)).toBeSelected();
+    expect(field('Hour').props.value).toBe('12');
+    expect(field('Minute').props.value).toBe('15');
+    expect(button(half)).toBeSelected();
     await press('OK');
     expect(onChange).toHaveBeenCalledWith(time);
   });
@@ -176,7 +182,9 @@ describe('DateField time', () => {
   it('starts on the current time, and Cancel keeps it empty', async () => {
     await showTime(null);
     await press('Time');
-    for (const name of ['Hour 9', 'Minute 00', 'AM']) expect(button(name)).toBeSelected();
+    expect(field('Hour').props.value).toBe('09');
+    expect(field('Minute').props.value).toBe('00');
+    expect(button('AM')).toBeSelected();
     await press('Cancel');
     expect(onChange).not.toHaveBeenCalled();
   });
