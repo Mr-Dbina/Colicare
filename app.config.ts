@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import type { ExpoConfig, ConfigContext } from 'expo/config';
 
-const googleServicesFile = './google-services.json';
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON ?? './google-services.json';
 const hasGoogleServices = fs.existsSync(path.resolve(__dirname, googleServicesFile));
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
