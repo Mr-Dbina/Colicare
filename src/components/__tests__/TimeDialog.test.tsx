@@ -129,6 +129,8 @@ it('draws an outer focus ring on the focused box', async () => {
   const style = StyleSheet.flatten(screen.getByLabelText('Hour').parent?.props.style);
   expect(style.outlineWidth).toBe(3);
   expect(style.outlineOffset).toBe(2);
+  const row = StyleSheet.flatten(screen.getByLabelText('Hour').parent?.parent?.props.style);
+  expect(row.paddingVertical).toBeGreaterThanOrEqual(style.outlineWidth + style.outlineOffset);
 });
 
 it('uses the dark palette for the card, active pill and buttons in dark mode', async () => {

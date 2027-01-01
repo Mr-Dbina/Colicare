@@ -212,6 +212,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
+    // Room for the focus ring, which the dialog's ScrollView would clip.
+    paddingVertical: 5,
   },
   box: {
     flex: 1,
