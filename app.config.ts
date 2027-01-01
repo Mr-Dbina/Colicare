@@ -47,6 +47,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     '@react-native-firebase/auth',
     ...(hasGoogleServices ? (['@react-native-google-signin/google-signin'] as const) : []),
   ],
+  extra: {
+    ...config.extra,
+    eas: {
+      projectId: 'b77be6f1-a065-4d99-93d5-1e92974cb55b',
+    },
+  },
   experiments: {
     typedRoutes: true,
   },
