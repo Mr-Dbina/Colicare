@@ -158,7 +158,7 @@ One furparent, or two co-parents, can open Colicare at a vet or emergency clinic
 - Replace veterinary advice, diagnosis, or dosage guidance.
 - Manage a clinic, multiple staff, or payments.
 - Sync in real time while both owners edit the same field offline; last write wins (A9).
-- Track cats or other species. Data model is species-agnostic, UI copy says dog.
+- Store the species of a pet. Any pet can be added and the UI copy says pet, but there is no species field. This document still says dog where it was written before that change.
 
 ### 2.4 Priorities
 

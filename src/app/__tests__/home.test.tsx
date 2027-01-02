@@ -75,10 +75,10 @@ describe('Home', () => {
     expect(screen.getByRole('header', { name: text })).toBeTruthy();
   });
 
-  it('shows a loading state, never "No dogs yet", before the first answer', async () => {
+  it('shows a loading state, never "No pets yet", before the first answer', async () => {
     await show(undefined);
     expect(screen.getByLabelText('Loading')).toBeTruthy();
-    expect(screen.queryByText('No dogs yet')).toBeNull();
+    expect(screen.queryByText('No pets yet')).toBeNull();
   });
 
   it('shows an error instead of loading forever', async () => {
@@ -87,10 +87,10 @@ describe('Home', () => {
     expect(screen.queryByLabelText('Loading')).toBeNull();
   });
 
-  it('offers Add dog and Join with code when there are no dogs', async () => {
+  it('offers Add pet and Join with code when there are no dogs', async () => {
     await show([]);
-    expect(screen.getByText('No dogs yet')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Add dog' }));
+    expect(screen.getByText('No pets yet')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Add pet' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Join with code' }));
     expect(mockPush.mock.calls).toEqual([['/pets/new'], ['/join']]);
   });
@@ -166,13 +166,13 @@ describe('Home', () => {
     expect(screen.getAllByTestId('care-card')).toHaveLength(1);
 
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Mark done, Papu & Puma - Rabies' }));
-    expect(screen.getByRole('header', { name: 'Which dog?' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Which pet?' })).toBeTruthy();
     expect(mockNavigate).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'Puma' }));
     expect(mockNavigate.mock.calls).toEqual([
       [{ pathname: '/pets/[petId]/preventive', params: { petId: 'puma', recordId: 'b', mode: 'done' } }],
     ]);
-    expect(screen.queryByText('Which dog?')).toBeNull();
+    expect(screen.queryByText('Which pet?')).toBeNull();
 
     await fireEvent.press(screen.getByText('Papu & Puma - Rabies'));
     await fireEvent.press(screen.getByRole('button', { name: 'Puma' }));
@@ -240,11 +240,11 @@ describe('Home', () => {
   it.each(TILES)('asks which dog on an empty %s tile', async (title, kind) => {
     await show([PAPU, PUMA], { papu: EMPTY, puma: EMPTY });
     await fireEvent.press(screen.getByText(title));
-    expect(screen.getByRole('header', { name: 'Which dog?' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Which pet?' })).toBeTruthy();
     expect(mockNavigate).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'Puma' }));
     expect(mockNavigate.mock.calls).toEqual([[dogPage('puma', kind)]]);
-    expect(screen.queryByText('Which dog?')).toBeNull();
+    expect(screen.queryByText('Which pet?')).toBeNull();
   });
 
   it('opens the only dog from an empty tile', async () => {

@@ -1,6 +1,6 @@
 # Colicare
 
-Personal mobile app for dog health records: basics, preventive care, grooming, emergency and hospital visits, labs, and weight. Built with Expo (React Native + TypeScript), Expo Router, and React Native Firebase (Auth + Firestore). Full product blueprint: [`BLUEPRINT.md`](BLUEPRINT.md).
+Personal mobile app for pet health records: basics, preventive care, grooming, emergency and hospital visits, labs, and weight. Built with Expo (React Native + TypeScript), Expo Router, and React Native Firebase (Auth + Firestore). Full product blueprint: [`BLUEPRINT.md`](BLUEPRINT.md).
 
 ## Status
 

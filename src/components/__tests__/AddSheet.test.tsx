@@ -21,7 +21,7 @@ beforeEach(() => {
 describe('Add sheet', () => {
   it('closes and opens the Add dog form', async () => {
     await render(<AddSheet open onClose={onClose} />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Add dog' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Add pet' }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith('/pets/new');
   });
@@ -37,7 +37,7 @@ describe('Add sheet', () => {
     mockPets = [PAPU, { id: 'puma', name: 'Puma' }];
     await render(<AddSheet open onClose={onClose} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Preventive care' }));
-    expect(screen.getByRole('header', { name: 'Which dog?' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Which pet?' })).toBeTruthy();
     expect(mockPush).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'Puma' }));
     expect(mockPush.mock.calls).toEqual([[form('puma')]]);
@@ -74,8 +74,8 @@ describe('Add sheet', () => {
   it.each([[[]], [undefined]])('disables records without a dog (%p)', async (pets) => {
     mockPets = pets;
     await render(<AddSheet open onClose={onClose} />);
-    expect(screen.getByRole('button', { name: 'Preventive care, Add a dog first' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Emergency, Add a dog first' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Preventive care, Add a pet first' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Emergency, Add a pet first' })).toBeDisabled();
   });
 
   it('closes and opens Join with code, also without a dog', async () => {

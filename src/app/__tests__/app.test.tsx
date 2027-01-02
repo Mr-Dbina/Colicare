@@ -42,6 +42,8 @@ jest.mock('@/features/records/DataProvider', () => ({
 jest.mock('@/lib/firebase', () => ({}));
 jest.mock('@/features/reminders/scheduler', () => ({ syncReminders: (plans: unknown) => mockSyncReminders(plans) }));
 
+jest.mock('@/features/widget/widget', () => ({ updateWidget: jest.fn() }));
+
 beforeEach(() => {
   mockUser = { uid: 'ana', email: 'ana@example.com' };
   mockData = { pets: [], records: {}, permissionDenied: false };
@@ -97,7 +99,7 @@ describe('reminders', () => {
 describe('Dogs', () => {
   it('shows the empty state', async () => {
     await render(<Dogs />);
-    expect(screen.getByText('No dogs yet')).toBeTruthy();
+    expect(screen.getByText('No pets yet')).toBeTruthy();
   });
 
   it('lists the dogs with how many furparents share them, and adds another', async () => {
@@ -115,7 +117,7 @@ describe('Dogs', () => {
     expect(screen.getByText('1 of 2 furparents')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: /Puma/ }));
     expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/pets/[petId]/records', params: { petId: 'b' } });
-    await fireEvent.press(screen.getByRole('button', { name: 'Add dog' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Add pet' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Join with code' }));
     expect(mockPush.mock.calls).toEqual([['/pets/new'], ['/join']]);
   });

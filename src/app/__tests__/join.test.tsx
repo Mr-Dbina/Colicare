@@ -36,7 +36,7 @@ describe('Join with code', () => {
     mockRedeem.mockReturnValue(new Promise<string>((resolve) => (finish = resolve)));
     await render(<Join />);
     expect(screen.getByRole('header', { name: 'Join with code' })).toBeTruthy();
-    expect(screen.getByText("Ask the dog's owner for the 10-character code.")).toBeTruthy();
+    expect(screen.getByText("Ask the pet's owner for the 10-character code.")).toBeTruthy();
     await type('abcd2-345kj');
     await press();
     expect(join()).toBeBusy();
@@ -52,8 +52,8 @@ describe('Join with code', () => {
     new AppError('INVITE_NOT_FOUND', "That code doesn't work. Ask for a new one."),
     new AppError('INVITE_EXPIRED', 'That code has expired. Ask for a new one.'),
     new AppError('INVITE_USED', 'That code was already used.'),
-    new AppError('ALREADY_MEMBER', "You're already on this dog."),
-    new AppError('CONFLICT', 'This dog already has 2 furparents.'),
+    new AppError('ALREADY_MEMBER', "You're already on this pet."),
+    new AppError('CONFLICT', 'This pet already has 2 furparents.'),
     new AppError('OFFLINE', "Joining needs internet. Try again when you're online.", true),
     new AppError('INTERNAL_ERROR', 'Something went wrong. Please try again.', true),
   ])('shows the reason, keeps the code, and clears the message on typing ($code)', async (error) => {

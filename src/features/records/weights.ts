@@ -4,23 +4,23 @@ import { copy } from '@/lib/copy';
 import { changedFields, cleanText, compactErrors, pastDateError, textErrors, type Errors } from '@/lib/fields';
 import { db, doc, setDoc } from '@/lib/firebase';
 import { paths } from '@/lib/paths';
-import { formatWeight, lbToKg, roundKg, type WeightUnit } from '@/lib/units';
+import { formatWeight, gToKg, lbToKg, roundKg, type EntryUnit } from '@/lib/units';
 
 import { updateRecord } from './store';
 import type { Weight, WeightInput } from './types';
 
 // Turns typed text into kg. undefined for anything that is not a plain number above 0 and under 500 kg.
-export function parseWeightKg(text: string, unit: WeightUnit): number | undefined {
+export function parseWeightKg(text: string, unit: EntryUnit): number | undefined {
   const value = /^\d*\.?\d+$/.test(text.trim()) ? Number(text) : 0;
   if (value <= 0) return undefined;
-  const kg = unit === 'lb' ? lbToKg(value) : roundKg(value);
+  const kg = unit === 'g' ? gToKg(value) : unit === 'lb' ? lbToKg(value) : roundKg(value);
   return kg > 0 && kg < MAX_WEIGHT_KG ? kg : undefined;
 }
 
 export function weightErrors(
   input: Omit<WeightInput, 'weightKg'> & { weightKg?: number },
   today: string,
-  unit?: WeightUnit,
+  unit?: EntryUnit,
 ): Errors {
   return compactErrors({
     ...textErrors(input, { note: 200 }),

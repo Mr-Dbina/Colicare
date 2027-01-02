@@ -54,7 +54,7 @@ const PAPU = {
   notes: null,
   coat: 'berry',
 };
-const GONE = 'This dog is no longer available.';
+const GONE = 'This pet is no longer available.';
 const button = (name: string) => screen.getByRole('button', { name });
 const answer = (name: string) => act(async () => fireEvent.press(button(name)));
 const page = () => (
@@ -150,7 +150,7 @@ describe('Dog page', () => {
   it('deletes and closes at once, without flashing the unavailable message', async () => {
     const { rerender } = await render(page());
     await fireEvent.press(button('Delete Papu'));
-    await answer('Delete dog');
+    await answer('Delete pet');
     expect(mockDelete.mock.calls).toEqual([['papu', ANA]]);
     expect(mockToast.mock.calls).toEqual([['Deleted']]);
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
@@ -163,7 +163,7 @@ describe('Dog page', () => {
     mockDelete.mockRejectedValue(new Error('denied'));
     await render(page());
     await fireEvent.press(button('Delete Papu'));
-    await answer('Delete dog');
+    await answer('Delete pet');
     expect(screen.getByRole('header', { name: "Papu wasn't deleted" })).toBeTruthy();
   });
 
@@ -171,7 +171,7 @@ describe('Dog page', () => {
     mockAuth = { ...mockAuth, profile: undefined };
     await render(page());
     await fireEvent.press(button('Delete Papu'));
-    await answer('Delete dog');
+    await answer('Delete pet');
     expect(screen.getByText("Papu wasn't deleted")).toBeTruthy();
     expect(screen.getByText("Couldn't load your profile.")).toBeTruthy();
     expect(mockRetry).toHaveBeenCalledTimes(1);

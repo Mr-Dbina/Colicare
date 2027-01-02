@@ -97,7 +97,7 @@ describe('Share sheet without a code', () => {
 
   it.each([
     new AppError('OFFLINE', OFFLINE, true),
-    new AppError('CONFLICT', 'This dog already has 2 furparents.'),
+    new AppError('CONFLICT', 'This pet already has 2 furparents.'),
     new AppError('INTERNAL_ERROR', 'Something went wrong. Please try again.'),
   ])('shows why no code was created ($code)', async (error) => {
     mockCreate.mockRejectedValue(error);

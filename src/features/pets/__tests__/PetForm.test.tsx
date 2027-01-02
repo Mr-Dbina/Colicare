@@ -30,7 +30,7 @@ jest.mock('../pets', () => ({
 jest.mock('@/components/DialogHost', () => ({ showDialog: (dialog: object) => mockDialog(dialog) }));
 jest.mock('../photo', () => ({ pickPhoto: () => mockPick() }));
 
-const save = () => fireEvent.press(screen.getByRole('button', { name: 'Save dog' }));
+const save = () => fireEvent.press(screen.getByRole('button', { name: 'Save pet' }));
 const type = (label: string, text: string) => fireEvent.changeText(screen.getByLabelText(label), text);
 const pickBirthDate = (date: string) => pickDate('Birth date', date);
 
@@ -46,7 +46,7 @@ describe('Add dog form', () => {
   it('saves the dog and closes without waiting for the server', async () => {
     await render(<PetForm />);
     await type('Name', 'Papu');
-    await type('Breed', 'Aspin');
+    await type('Breed or species', 'Aspin');
     await pickBirthDate('2022-07-19');
     await fireEvent.press(screen.getByRole('radio', { name: 'Female' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Yes' }));
@@ -130,7 +130,7 @@ describe('Breeds', () => {
   it('saves several breeds as one text and ignores a blank one', async () => {
     await render(<PetForm />);
     await type('Name', 'Papu');
-    await type('Breed', 'Shih Tzu');
+    await type('Breed or species', 'Shih Tzu');
     await add();
     await type('Breed 2', 'Poodle');
     await add();
@@ -142,11 +142,11 @@ describe('Breeds', () => {
     await render(<PetForm />);
     expect(screen.queryByRole('button', { name: /^Remove breed/ })).toBeNull();
     await type('Name', 'Papu');
-    await type('Breed', 'Shih Tzu');
+    await type('Breed or species', 'Shih Tzu');
     await add();
     await type('Breed 2', 'Poodle');
     await fireEvent.press(screen.getByRole('button', { name: 'Remove breed, Shih Tzu' }));
-    expect(screen.getByLabelText('Breed').props.value).toBe('Poodle');
+    expect(screen.getByLabelText('Breed or species').props.value).toBe('Poodle');
     await save();
     expect(savedBreed()).toBe('Poodle');
   });
@@ -155,7 +155,7 @@ describe('Breeds', () => {
   it('explains when the breeds are too long together', async () => {
     await render(<PetForm />);
     await type('Name', 'Papu');
-    await type('Breed', 'x'.repeat(30));
+    await type('Breed or species', 'x'.repeat(30));
     await add();
     await type('Breed 2', 'y'.repeat(30));
     await save();
@@ -199,7 +199,7 @@ describe('Edit dog form', () => {
   // would undo what the other furparent changed while this form was open.
   it('saves against the dog as it was when the form opened', async () => {
     const { rerender } = await render(<PetForm pet={PAPU} />);
-    await type('Breed', 'Poodle');
+    await type('Breed or species', 'Poodle');
     await rerender(<PetForm pet={{ ...PAPU, color: 'Brown' }} />);
     await save();
     expect(mockUpdate.mock.calls).toEqual([[PAPU, expect.objectContaining({ breed: 'Poodle', color: null }), ANA]]);
@@ -210,7 +210,7 @@ describe('Edit dog form', () => {
   it('opens saved breeds in their own fields and keeps the saved text when they are not touched', async () => {
     const mixed = { ...PAPU, breed: 'Shih Tzu / Poodle' };
     await render(<PetForm pet={mixed} />);
-    expect(screen.getByLabelText('Breed').props.value).toBe('Shih Tzu');
+    expect(screen.getByLabelText('Breed or species').props.value).toBe('Shih Tzu');
     expect(screen.getByLabelText('Breed 2').props.value).toBe('Poodle');
     await type('Name', 'Papi');
     await save();

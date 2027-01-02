@@ -43,6 +43,29 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         imageWidth: 288,
       },
     ],
+    [
+      'react-native-android-widget',
+      {
+        fonts: [
+          './node_modules/@expo-google-fonts/nunito/500Medium/Nunito_500Medium.ttf',
+          './node_modules/@expo-google-fonts/nunito/700Bold/Nunito_700Bold.ttf',
+        ],
+        widgets: [
+          {
+            name: 'PetCare',
+            label: 'Pet care',
+            description: 'Next due care, vaccine status and weight of your pets.',
+            minWidth: '250dp',
+            minHeight: '110dp',
+            targetCellWidth: 4,
+            targetCellHeight: 2,
+            resizeMode: 'horizontal|vertical',
+            // Hourly. Android wakes the phone for this, so not at its 30-minute minimum.
+            updatePeriodMillis: 60 * 60 * 1000,
+          },
+        ],
+      },
+    ],
     '@react-native-firebase/app',
     '@react-native-firebase/auth',
     ...(hasGoogleServices ? (['@react-native-google-signin/google-signin'] as const) : []),

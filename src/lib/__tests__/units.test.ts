@@ -1,4 +1,4 @@
-import { formatChange, formatWeight, kgToLb, lbToKg, roundKg } from '../units';
+import { formatChange, formatWeight, gToKg, kgToLb, lbToKg, roundKg } from '../units';
 
 describe('roundKg', () => {
   it('rounds stored kilograms to two decimals', () => {
@@ -52,6 +52,23 @@ describe('formatWeight', () => {
   });
 });
 
+describe('grams', () => {
+  it('stores grams to a tenth', () => {
+    expect(gToKg(4.56)).toBe(0.0046);
+    expect(gToKg(350)).toBe(0.35);
+    expect(() => gToKg(0)).toThrow(RangeError);
+  });
+
+  it.each([
+    [0.0046, 'kg', '4.6 g'],
+    [0.0046, 'lb', '4.6 g'],
+    [0.95, 'kg', '950 g'],
+    [1, 'kg', '1 kg'],
+    [0.95, 'lb', '2.1 lb'],
+    [1.2, 'g', '1200 g'],
+  ] as const)('shows %p kg in %s as %p', (kg, unit, text) => expect(formatWeight(kg, unit)).toBe(text));
+});
+
 describe('formatChange', () => {
   it.each([
     [12, 12.4, 'kg', '+0.4 kg'],
@@ -61,6 +78,8 @@ describe('formatChange', () => {
     [12.38, 12.4, 'lb', undefined],
     // 27.3 lb to 27.6 lb, so the change always matches the weights on screen.
     [12.4, 12.5, 'lb', '+0.3 lb'],
+    [0.004, 0.0055, 'kg', '+1.5 g'],
+    [0.95, 1.2, 'kg', '+0.25 kg'],
   ] as const)('from %p to %p kg in %s is %p', (from, to, unit, text) =>
     expect(formatChange(from, to, unit)).toBe(text),
   );

@@ -22,7 +22,7 @@ describe('tab bar', () => {
   it('marks the open tab and switches to another', async () => {
     await renderBar();
     expect(screen.getByRole('tab', { name: 'Home' })).toBeSelected();
-    expect(screen.getByRole('tab', { name: 'Dogs' })).not.toBeSelected();
+    expect(screen.getByRole('tab', { name: 'Pets' })).not.toBeSelected();
     await fireEvent.press(screen.getByRole('tab', { name: 'Settings' }));
     expect(navigateToTab).toHaveBeenCalledWith('settings');
   });

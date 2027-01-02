@@ -281,6 +281,15 @@ These rest on the user's report ("all steps pass"), without details per check:
 
 No fixes were needed. After the report, all automated checks were run again: `npx jest` passes 44 suites and 585 tests (two shards), `npm run test:rules` passes 45 tests, the Worker passes 9 tests, and both typechecks, lint, and the format check exit 0. A scan of every file git would commit found no secret value from `.env`, `worker/.dev.vars`, or `google-services.json`. It found only localhost URLs, the package name, and the public Firebase auth domain.
 
+### Android widget, pet wording and grams, verified on 2027-01-02 from command output
+
+- The `PetCare` home screen widget lists each pet with its latest weight, vaccine status, and due care. The code is in `src/features/widget`, and `index.ts` registers the background task. A pet without a vaccine record shows "No vaccine records", never "Vaccines up to date".
+- It is drawn again when records change in the app, on sign-out, and about every hour in the background. The background update reads the phone's cache, so a co-parent's change shows after the app was opened.
+- The UI says pet instead of dog. Code names such as `DogCard` and the `/dogs` route did not change. There is no species field, so the rules did not change.
+- Weights under 1 kg show in grams, and the weight form offers grams. They are stored as `weightKg`, to a tenth of a gram.
+- `npx jest` passes 46 suites and 647 tests, run as two shards. Typecheck, lint, the format check, and `npx expo export --platform android` exit 0. The Firestore rules tests and the Worker were not rerun; neither changed.
+- The widget needs a new APK. It was not yet seen on a phone.
+
 ### Known only from earlier logs
 
 - Rules were deployed to `colicare-3cfc4` at 14:10:11. `firebase/firestore.rules` was last changed at 14:00:58, so the deployed version should be current. The live rules text was not compared.

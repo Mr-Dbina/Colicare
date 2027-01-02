@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Keyboard, type TextInputInstance } from 'react-native';
 
+import { Choices } from '@/components/Choices';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DateField } from '@/components/DateField';
 import { showDialog } from '@/components/DialogHost';
@@ -11,9 +12,10 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import type { Pet } from '@/features/pets/petSchema';
 import { copy } from '@/lib/copy';
 import { formatDate, todayDateOnly } from '@/lib/dates';
-import { formatWeight, shownWeight } from '@/lib/units';
+import { displayUnit, formatWeight, shownWeight, type EntryUnit } from '@/lib/units';
 
 import { RecordForm } from './RecordForm';
+import { weightSeries } from './selectors';
 import type { Weight } from './types';
 import { parseWeightKg, saveWeight, weightErrors, weightOn } from './weights';
 
@@ -28,10 +30,15 @@ export function WeightForm({ pet, weights, weight }: Props) {
   // The entry as it was when the form opened. Comparing with a newer one would undo the other furparent's changes.
   const [original] = useState(weight);
   // Fixed while the form is open, so a profile that arrives late never turns typed kilograms into pounds.
-  const [unit] = useState(profile?.preferredUnit ?? 'kg');
-  const [opened] = useState(weight ? String(shownWeight(weight.weightKg, unit)) : '');
+  const [preferred] = useState(profile?.preferredUnit ?? 'kg');
+  // A new weight starts in the unit that the last one shows in.
+  const [unit, setUnit] = useState<EntryUnit>(() => {
+    const like = weight ?? weightSeries(weights, 1).at(0);
+    return like ? displayUnit(like.weightKg, preferred) : preferred;
+  });
+  const savedIn = (shown: EntryUnit) => original && String(shownWeight(original.weightKg, shown));
   const [date, setDate] = useState(weight?.date ?? todayDateOnly());
-  const [typed, setTyped] = useState(opened);
+  const [typed, setTyped] = useState(savedIn(unit) ?? '');
   const [note, setNote] = useState(weight?.note ?? '');
   // Errors show after leaving a filled-in field, and everywhere after trying to save.
   const [left, setLeft] = useState<Field[]>([]);
@@ -43,11 +50,17 @@ export function WeightForm({ pet, weights, weight }: Props) {
   const weightRef = useRef<TextInputInstance>(null);
 
   // Reading an untouched number back from pounds would change the stored kilograms a little.
-  const weightKg = original && typed === opened ? original.weightKg : parseWeightKg(typed, unit);
+  const weightKg = original && typed === savedIn(unit) ? original.weightKg : parseWeightKg(typed, unit);
   // A saved date is locked, so it must never block an edit.
   const found = weightErrors({ date, weightKg, note }, original?.date ?? todayDateOnly(), unit);
   const errors = tried ? found : {};
   const invalid = Object.keys(found).length > 0;
+
+  function changeUnit(next: EntryUnit) {
+    // An untouched weight is converted. A typed number stays, because only its unit was wrong.
+    if (typed === savedIn(unit)) setTyped(savedIn(next) ?? typed);
+    setUnit(next);
+  }
 
   function save(replacing?: Weight) {
     // A ref, because a second tap can arrive before the screen closes.
@@ -112,6 +125,15 @@ export function WeightForm({ pet, weights, weight }: Props) {
         ref={weightRef}
         keyboardType="decimal-pad"
         label={copy.weight.field(unit)}
+      />
+      <Choices
+        label={copy.weight.unit}
+        options={[
+          [preferred, preferred],
+          ['g', 'g'],
+        ]}
+        value={unit}
+        onChange={changeUnit}
       />
       <AuthField {...field('note', note, setNote)} multiline label={copy.preventive.note} />
       <ConfirmDialog

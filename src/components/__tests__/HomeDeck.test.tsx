@@ -30,18 +30,18 @@ describe('dog deck', () => {
 
   it('goes to the next and previous dog without swiping, and wraps around', async () => {
     await renderDeck(['Papu', 'Puma', 'Coco', 'Max']);
-    await fireEvent.press(screen.getByRole('button', { name: 'Next dog' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Next pet' }));
     expect(front()).toHaveTextContent('Puma');
-    await fireEvent.press(screen.getByRole('button', { name: 'Previous dog' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Previous dog' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Previous pet' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Previous pet' }));
     expect(front()).toHaveTextContent('Max');
   });
 
   it('tells screen readers which dog is in front', async () => {
     await renderDeck(['Papu', 'Puma', 'Coco']);
-    expect(screen.getByLabelText('Dog 1 of 3')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Next dog' }));
-    expect(screen.getByLabelText('Dog 2 of 3').props.accessibilityLiveRegion).toBe('polite');
+    expect(screen.getByLabelText('Pet 1 of 3')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Next pet' }));
+    expect(screen.getByLabelText('Pet 2 of 3').props.accessibilityLiveRegion).toBe('polite');
   });
 
   // With large text the cards differ in height, so a taller one behind would cover the buttons below.
@@ -53,18 +53,18 @@ describe('dog deck', () => {
     setTextScale(2);
     await renderDeck(['Papu', 'Puma', 'Coco']);
     expect(screen.queryByText('Puma', hidden)).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Next dog' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Next pet' }));
     expect(front()).toHaveTextContent('Puma');
   });
 
   it('has no controls for a single dog', async () => {
     await renderDeck(['Papu']);
-    expect(screen.queryByRole('button', { name: 'Next dog' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Next pet' })).toBeNull();
   });
 
   it('still shows a dog when the last one in the list is removed', async () => {
     const { rerender } = await renderDeck(['Papu', 'Puma']);
-    await fireEvent.press(screen.getByRole('button', { name: 'Next dog' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Next pet' }));
     await rerender(<HomeDeck pets={dogs('Papu')} renderCard={({ name }) => <Text>{name}</Text>} onOpen={onOpen} />);
     expect(front()).toHaveTextContent('Papu');
   });

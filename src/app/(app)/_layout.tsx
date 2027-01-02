@@ -8,6 +8,7 @@ import { Toast } from '@/components/Toast';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { DataProvider, useData } from '@/features/records/DataProvider';
 import { ReminderSync } from '@/features/reminders/ReminderSync';
+import { WidgetSync } from '@/features/widget/WidgetSync';
 import { copy } from '@/lib/copy';
 import { colors } from '@/theme/tokens';
 
@@ -31,6 +32,7 @@ export default function AppLayout() {
     <DataProvider>
       <LostAccess />
       <ReminderSync />
+      <WidgetSync />
       <GestureHandlerRootView style={styles.root}>
         <Stack
           screenOptions={{

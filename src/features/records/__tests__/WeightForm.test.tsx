@@ -134,6 +134,32 @@ describe('Add a weight', () => {
   });
 });
 
+describe('Grams', () => {
+  const choose = (name: string) => fireEvent.press(screen.getByRole('radio', { name }));
+
+  it('keeps the typed number of a new weight when the unit changes', async () => {
+    await render(<WeightForm pet={PAPU} weights={[]} />);
+    await type('Weight (kg)', '4.5');
+    await choose('g');
+    expect(screen.getByLabelText('Weight (g)').props.value).toBe('4.5');
+    await press('Save');
+    expect(mockSave.mock.calls[0][1].weightKg).toBe(0.0045);
+  });
+
+  it('starts in grams when the last weight was small', async () => {
+    await render(<WeightForm pet={PAPU} weights={[{ ...JUNE_1, weightKg: 0.02 }]} />);
+    expect(screen.getByLabelText('Weight (g)').props.value).toBe('');
+  });
+
+  it('converts a saved weight that was not touched, and stores it unchanged', async () => {
+    await render(<WeightForm pet={PAPU} weight={JUNE_1} weights={[JUNE_1]} />);
+    await choose('g');
+    expect(screen.getByLabelText('Weight (g)').props.value).toBe('12410');
+    await press('Save');
+    expect(mockSave.mock.calls[0][1].weightKg).toBe(12.41);
+  });
+});
+
 describe('Edit a weight', () => {
   it('locks the date, never asks to replace itself, and saves against the entry as it was when opened', async () => {
     const { rerender } = await render(<WeightForm pet={PAPU} weight={JUNE_1} weights={[JUNE_1]} />);

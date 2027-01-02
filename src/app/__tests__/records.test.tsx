@@ -157,7 +157,7 @@ describe('Records', () => {
 
   it('offers to add a dog when there are none', async () => {
     await show([]);
-    expect(screen.getByText('No dogs yet')).toBeTruthy();
+    expect(screen.getByText('No pets yet')).toBeTruthy();
     expect(screen.queryAllByRole('radio')).toHaveLength(0);
   });
 });

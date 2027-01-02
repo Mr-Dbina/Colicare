@@ -6,6 +6,7 @@ import RootLayout from '../_layout';
 
 const mockUseFonts = jest.fn();
 const mockCancelReminders = jest.fn();
+const mockUpdateWidget = jest.fn();
 let mockUser: object | null | undefined = null;
 
 jest.mock('@expo-google-fonts/nunito', () => ({
@@ -30,6 +31,8 @@ jest.mock('@/features/auth/AuthProvider', () => ({
 }));
 
 jest.mock('@/features/reminders/scheduler', () => ({ cancelReminders: () => mockCancelReminders() }));
+
+jest.mock('@/features/widget/widget', () => ({ updateWidget: (state: unknown) => mockUpdateWidget(state) }));
 
 describe('RootLayout font loading', () => {
   beforeEach(() => {
@@ -95,17 +98,20 @@ it('shows dialogs above every screen', async () => {
   expect(screen.getByRole('header', { name: "Papu wasn't saved" })).toBeTruthy();
 });
 
-describe('reminders', () => {
-  it('cancels them on sign-out, never while the session is loading or signed in', async () => {
+describe('reminders and the widget', () => {
+  it('clears them on sign-out, never while the session is loading or signed in', async () => {
     mockUseFonts.mockReturnValue([true, null]);
     mockCancelReminders.mockReset();
+    mockUpdateWidget.mockReset();
     mockUser = undefined;
     const { rerender } = await render(<RootLayout />);
     mockUser = { uid: 'ana' };
     await rerender(<RootLayout />);
     expect(mockCancelReminders).not.toHaveBeenCalled();
+    expect(mockUpdateWidget).not.toHaveBeenCalled();
     mockUser = null;
     await rerender(<RootLayout />);
     expect(mockCancelReminders).toHaveBeenCalledTimes(1);
+    expect(mockUpdateWidget.mock.calls).toEqual([['signedOut']]);
   });
 });

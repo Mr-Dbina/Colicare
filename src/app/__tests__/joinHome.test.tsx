@@ -34,7 +34,7 @@ it('shows a joined dog on Home until another tab is opened', async () => {
   expect(screen).toHavePathname('/home');
   expect(screen.getByText('You joined Papu.')).toBeTruthy();
 
-  await act(async () => fireEvent.press(screen.getByRole('tab', { name: 'Dogs' })));
+  await act(async () => fireEvent.press(screen.getByRole('tab', { name: 'Pets' })));
   expect(screen).toHavePathname('/dogs');
   await act(async () => fireEvent.press(screen.getByRole('tab', { name: 'Home' })));
   expect(screen).toHavePathname('/home');

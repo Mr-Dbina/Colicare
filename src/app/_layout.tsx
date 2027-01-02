@@ -7,6 +7,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { DialogHost } from '@/components/DialogHost';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { cancelReminders } from '@/features/reminders/scheduler';
+import { updateWidget } from '@/features/widget/widget';
 import { colors } from '@/theme/tokens';
 
 const FONT_WAIT_MS = 3000;
@@ -14,9 +15,11 @@ const FONT_WAIT_MS = 3000;
 function Navigator() {
   const { user } = useAuth();
   const reduced = useReducedMotion();
-  // Reminders name the dogs, so they must not outlive the session.
+  // Reminders and the widget name the pets, so they must not outlive the session.
   useEffect(() => {
-    if (user === null) void cancelReminders();
+    if (user !== null) return;
+    void cancelReminders();
+    void updateWidget('signedOut');
   }, [user]);
   // Until the saved session is known. Otherwise the login screen flashes for a signed-in user.
   if (user === undefined) return null;
